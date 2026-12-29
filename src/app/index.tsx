@@ -1,24 +1,73 @@
-import { Image, StyleSheet, Text, View } from "react-native";
+import { useRouter } from "expo-router";
+import { useEffect, useRef } from "react";
+import {
+  AccessibilityInfo,
+  Animated,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import Logo from "../components/Logo";
 
 import { Colors } from "../constants/colors";
+import { Spacing } from "../constants/spacing";
+import { Typography } from "../constants/typography";
 
-export default function Index() {
+export default function SplashScreen() {
+  const router = useRouter();
+  const { width } = useWindowDimensions();
+
+  const opacity = useRef(new Animated.Value(0)).current;
+
+  const logoSize = width < 360 ? "medium" : "large";
+
+  useEffect(() => {
+    let active = true;
+
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((reduceMotion) => {
+        if (!active) return;
+
+        if (reduceMotion) {
+          opacity.setValue(1);
+        } else {
+          Animated.timing(opacity, {
+            toValue: 1,
+            duration: 700,
+            useNativeDriver: true,
+          }).start();
+        }
+      })
+      .catch(() => {
+        if (active) opacity.setValue(1);
+      });
+
+    const timer = setTimeout(() => {
+      router.replace("/login");
+    }, 2000);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      opacity.stopAnimation();
+    };
+  }, [opacity, router]);
+
   return (
-    <View style={styles.container}>
-      <View style={styles.content}>
-        <Image
-          source={require("../../assets/images/logo.png")}
-          style={styles.logo}
-          resizeMode="contain"
-        />
-
-        <Text style={styles.tagline}>Grow your small business.</Text>
+    <SafeAreaView style={styles.container}>
+      <Animated.View style={[styles.content, { opacity }]}>
+        <Logo size={logoSize} showTagline tagline="Grow your small business." />
 
         <Text style={styles.description}>Your campus business companion.</Text>
-      </View>
+      </Animated.View>
 
-      <Text style={styles.version}>Version 1.0.0</Text>
-    </View>
+      <View style={styles.footer}>
+        <Text style={styles.version}>Version 1.0.0</Text>
+      </View>
+    </SafeAreaView>
   );
 }
 
@@ -26,42 +75,30 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.background,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 24,
+    paddingHorizontal: Spacing.screenPadding,
   },
 
   content: {
-    width: "100%",
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    transform: [{ translateY: -45 }],
-  },
-
-  logo: {
-    width: "100%",
-    height: 250,
-    marginBottom: -95,
-  },
-
-  tagline: {
-    fontSize: 20,
-    fontWeight: "600",
-    color: Colors.darkGreen,
-    textAlign: "center",
-    marginBottom: 8,
+    gap: Spacing.xs,
   },
 
   description: {
-    fontSize: 14,
-    color: Colors.primary,
+    fontSize: Typography.size.md,
+    color: Colors.textSecondary,
     textAlign: "center",
   },
 
+  footer: {
+    alignItems: "center",
+    paddingBottom: Spacing.xl,
+  },
+
   version: {
-    position: "absolute",
-    bottom: 40,
-    fontSize: 12,
+    fontSize: Typography.size.sm,
     color: Colors.brown,
+    textAlign: "center",
   },
 });
