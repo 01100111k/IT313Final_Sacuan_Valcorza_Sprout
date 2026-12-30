@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Alert,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -23,6 +24,7 @@ import { Colors } from "../../constants/colors";
 import { Spacing } from "../../constants/spacing";
 import { Typography } from "../../constants/typography";
 
+import { signIn } from "../../services/authService";
 import { isValidEmail } from "../../utils/authValidation";
 
 export default function LoginScreen() {
@@ -33,12 +35,18 @@ export default function LoginScreen() {
 
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
+  const [loginError, setLoginError] = useState("");
+
+  const [loading, setLoading] = useState(false);
+
+  const busyRef = useRef(false);
 
   const validateForm = () => {
     let isValid = true;
 
     setEmailError("");
     setPasswordError("");
+    setLoginError("");
 
     if (!email.trim()) {
       setEmailError("Email address is required.");
@@ -56,16 +64,56 @@ export default function LoginScreen() {
     return isValid;
   };
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
+    if (busyRef.current) return;
+
     if (!validateForm()) return;
 
-    // Temporary navigation for UI testing.
-    // Real authentication will use Supabase.
+    Keyboard.dismiss();
 
-    router.replace("/home");
+    busyRef.current = true;
+    setLoading(true);
+
+    try {
+      const cleanEmail = email.trim().toLowerCase();
+
+      const { data, error } = await signIn(cleanEmail, password);
+
+      if (error) {
+        if (error.code === "invalid_credentials") {
+          setLoginError("Incorrect email address or password.");
+        } else if (error.code === "email_not_confirmed") {
+          setLoginError("Please verify your email address before signing in.");
+        } else if (error.status === 429) {
+          setLoginError("Too many attempts. Please try again later.");
+        } else {
+          setLoginError("Unable to sign in. Please try again.");
+        }
+
+        return;
+      }
+
+      if (!data.user || !data.session) {
+        setLoginError("Unable to establish your session. Please try again.");
+        return;
+      }
+
+      setPassword("");
+
+      router.replace("/");
+    } catch {
+      setLoginError(
+        "Unable to connect. Please check your internet connection.",
+      );
+    } finally {
+      busyRef.current = false;
+      setLoading(false);
+    }
   };
 
   const handleGoogleLogin = () => {
+    if (busyRef.current) return;
+
     Alert.alert(
       "Coming soon",
       "Google sign-in will be connected during authentication setup.",
@@ -73,10 +121,14 @@ export default function LoginScreen() {
   };
 
   const handleForgotPassword = () => {
-    router.push("/forgot-password");
+    if (busyRef.current) return;
+
+    Alert.alert("Coming soon", "Password recovery is not yet connected.");
   };
 
   const handleSignup = () => {
+    if (busyRef.current) return;
+
     router.push("/signup");
   };
 
@@ -112,11 +164,13 @@ export default function LoginScreen() {
                 onChangeText={(text) => {
                   setEmail(text);
                   setEmailError("");
+                  setLoginError("");
                 }}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
                 autoComplete="email"
+                editable={!loading}
                 error={emailError}
                 icon={<Mail size={20} color={Colors.textSecondary} />}
               />
@@ -128,25 +182,42 @@ export default function LoginScreen() {
                 onChangeText={(text) => {
                   setPassword(text);
                   setPasswordError("");
+                  setLoginError("");
                 }}
                 isPassword
                 autoCapitalize="none"
                 autoCorrect={false}
                 autoComplete="current-password"
+                editable={!loading}
                 error={passwordError}
                 icon={<Lock size={20} color={Colors.textSecondary} />}
               />
 
+              {loginError ? (
+                <View style={styles.errorCard}>
+                  <Text style={styles.errorMessage}>{loginError}</Text>
+                </View>
+              ) : null}
+
               <Pressable
                 onPress={handleForgotPassword}
+                disabled={loading}
                 accessibilityRole="button"
+                accessibilityState={{ disabled: loading }}
                 style={styles.forgotButton}
                 hitSlop={8}
               >
-                <Text style={styles.linkText}>Forgot password?</Text>
+                <Text style={[styles.linkText, loading && styles.disabledText]}>
+                  Forgot password?
+                </Text>
               </Pressable>
 
-              <Button title="Sign in" onPress={handleLogin} />
+              <Button
+                title="Sign in"
+                onPress={handleLogin}
+                loading={loading}
+                disabled={loading}
+              />
             </View>
 
             <View style={styles.dividerContainer}>
@@ -162,6 +233,7 @@ export default function LoginScreen() {
               variant="outline"
               icon={<GoogleIcon />}
               onPress={handleGoogleLogin}
+              disabled={loading}
             />
 
             <View style={styles.signupContainer}>
@@ -169,10 +241,14 @@ export default function LoginScreen() {
 
               <Pressable
                 onPress={handleSignup}
+                disabled={loading}
                 accessibilityRole="button"
+                accessibilityState={{ disabled: loading }}
                 hitSlop={8}
               >
-                <Text style={styles.linkText}>Sign up</Text>
+                <Text style={[styles.linkText, loading && styles.disabledText]}>
+                  Sign up
+                </Text>
               </Pressable>
             </View>
           </View>
@@ -269,5 +345,21 @@ const styles = StyleSheet.create({
   signupText: {
     fontSize: Typography.size.md,
     color: Colors.textSecondary,
+  },
+
+  errorCard: {
+    backgroundColor: Colors.errorLight,
+    borderRadius: 12,
+    padding: Spacing.md,
+  },
+
+  errorMessage: {
+    fontSize: Typography.size.sm,
+    color: Colors.error,
+    lineHeight: 20,
+  },
+
+  disabledText: {
+    color: Colors.textMuted,
   },
 });

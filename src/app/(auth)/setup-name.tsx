@@ -1,16 +1,15 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-    Keyboard,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 
-import { useLocalSearchParams, useRouter } from "expo-router";
-
+import { useRouter } from "expo-router";
 import { ArrowRight, UserRound } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -20,25 +19,106 @@ import Input from "../../components/Input";
 import OnboardingProgress from "../../components/OnboardingProgress";
 import ProfileAvatar from "../../components/ProfileAvatar";
 
+import { useAuthContext } from "../../context/AuthContext";
+import { supabase } from "../../lib/supabase";
+
 import { Colors } from "../../constants/colors";
 import { Radius, Spacing } from "../../constants/spacing";
 import { Typography } from "../../constants/typography";
 
 export default function SetupNameScreen() {
   const router = useRouter();
-
-  const params = useLocalSearchParams<{
-    email?: string;
-  }>();
-
-  const email = typeof params.email === "string" ? params.email : "";
+  const { userId } = useAuthContext();
+  const [verifiedUserId, setVerifiedUserId] = useState<string | null>(null);
 
   const [name, setName] = useState("");
   const [nameError, setNameError] = useState("");
+  const [sessionError, setSessionError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [email, setEmail] = useState("");
+
+  const busyRef = useRef(false);
 
   const cleanName = name.trim().replace(/\s+/g, " ");
 
+  const checkSession = async () => {
+    if (busyRef.current) return;
+
+    busyRef.current = true;
+
+    setLoading(true);
+    setSessionError("");
+    setEmail("");
+    setVerifiedUserId(null);
+    setName("");
+
+    try {
+      const {
+        data: { user },
+        error,
+      } = await supabase.auth.getUser();
+
+      if (error || !user) {
+        setSessionError(
+          "Unable to verify your session. Please retry or sign in again.",
+        );
+        return;
+      }
+
+      if (!user.email_confirmed_at || !user.email) {
+        setSessionError("Please verify your email first.");
+        return;
+      }
+
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("name, onboarding_completed")
+        .eq("id", user.id)
+        .single();
+
+      if (profileError || !profile) {
+        setSessionError("Unable to load your seller profile.");
+        return;
+      }
+
+      if (profile.onboarding_completed) {
+        router.replace("/");
+        return;
+      }
+
+      setVerifiedUserId(user.id);
+      setEmail(user.email);
+    } catch {
+      setSessionError(
+        "Unable to connect. Please check your internet connection.",
+      );
+    } finally {
+      busyRef.current = false;
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void checkSession();
+  }, []);
+
+  useEffect(() => {
+    if (verifiedUserId && userId !== verifiedUserId) {
+      setName("");
+      router.replace("/");
+    }
+  }, [userId, verifiedUserId, router]);
+
   const handleContinue = () => {
+    if (
+      loading ||
+      sessionError ||
+      !email ||
+      !verifiedUserId ||
+      userId !== verifiedUserId
+    )
+      return;
+
     setNameError("");
 
     if (!cleanName) {
@@ -66,7 +146,7 @@ export default function SetupNameScreen() {
     router.push({
       pathname: "/setup-notifications",
       params: {
-        email,
+        expectedUserId: verifiedUserId,
         name: cleanName,
       },
     });
@@ -101,6 +181,30 @@ export default function SetupNameScreen() {
               </Text>
             </View>
 
+            {sessionError ? (
+              <View style={styles.errorCard}>
+                <Text style={styles.errorTitle}>Unable to continue</Text>
+
+                <Text style={styles.errorMessage}>{sessionError}</Text>
+
+                <Button
+                  title="Try again"
+                  variant="outline"
+                  onPress={() => {
+                    void checkSession();
+                  }}
+                  disabled={loading}
+                />
+
+                <Button
+                  title="Back to sign in"
+                  variant="text"
+                  onPress={() => router.replace("/login")}
+                  disabled={loading}
+                />
+              </View>
+            ) : null}
+
             <Input
               label="Your name"
               placeholder="Enter your name"
@@ -113,6 +217,12 @@ export default function SetupNameScreen() {
               autoCorrect={false}
               autoComplete="name"
               maxLength={50}
+              editable={
+                !loading &&
+                !sessionError &&
+                Boolean(verifiedUserId) &&
+                userId === verifiedUserId
+              }
               error={nameError}
               icon={<UserRound size={20} color={Colors.textSecondary} />}
             />
@@ -134,8 +244,16 @@ export default function SetupNameScreen() {
             </Card>
 
             <Button
-              title="Continue"
+              title={loading ? "Checking session..." : "Continue"}
               onPress={handleContinue}
+              loading={loading}
+              disabled={
+                loading ||
+                Boolean(sessionError) ||
+                !email ||
+                !verifiedUserId ||
+                userId !== verifiedUserId
+              }
               icon={<ArrowRight size={20} color={Colors.white} />}
             />
           </View>
@@ -233,5 +351,24 @@ const styles = StyleSheet.create({
   profileRole: {
     fontSize: Typography.size.sm,
     color: Colors.textSecondary,
+  },
+
+  errorCard: {
+    backgroundColor: Colors.errorLight,
+    borderRadius: Radius.lg,
+    padding: Spacing.md,
+    gap: Spacing.sm,
+  },
+
+  errorTitle: {
+    fontSize: Typography.size.md,
+    fontWeight: Typography.weight.semibold,
+    color: Colors.error,
+  },
+
+  errorMessage: {
+    fontSize: Typography.size.sm,
+    color: Colors.error,
+    lineHeight: 20,
   },
 });

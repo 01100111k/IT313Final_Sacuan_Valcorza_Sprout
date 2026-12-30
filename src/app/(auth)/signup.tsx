@@ -1,14 +1,14 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
-    Alert,
-    Keyboard,
-    KeyboardAvoidingView,
-    Platform,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  Alert,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 
 import { useRouter } from "expo-router";
@@ -25,10 +25,12 @@ import { Colors } from "../../constants/colors";
 import { Spacing } from "../../constants/spacing";
 import { Typography } from "../../constants/typography";
 
+import { signUp } from "../../services/authService";
+
 import {
-    getPasswordRequirements,
-    isValidEmail,
-    isValidPassword,
+  getPasswordRequirements,
+  isValidEmail,
+  isValidPassword,
 } from "../../utils/authValidation";
 
 export default function SignupScreen() {
@@ -39,6 +41,9 @@ export default function SignupScreen() {
 
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
+
+  const [loading, setLoading] = useState(false);
+  const submitting = useRef(false);
 
   const requirements = getPasswordRequirements(password);
 
@@ -67,30 +72,60 @@ export default function SignupScreen() {
     return isValid;
   };
 
-  const handleSignup = () => {
-    if (!validateForm()) return;
+  const handleSignup = async () => {
+    if (submitting.current || !validateForm()) return;
 
     Keyboard.dismiss();
 
-    const cleanEmail = email.trim();
+    const cleanEmail = email.trim().toLowerCase();
 
-    // Temporary UI navigation.
-    // Actual registration will use Supabase.
+    submitting.current = true;
+    setLoading(true);
 
-    setPassword("");
+    try {
+      const { data, error } = await signUp(cleanEmail, password);
 
-    router.push({
-      pathname: "/verify-email",
-      params: {
-        email: cleanEmail,
-      },
-    });
+      if (error) {
+        Alert.alert("Unable to create account", error.message);
+        return;
+      }
+
+      if (!data.user) {
+        Alert.alert("Registration unsuccessful", "Please try again.");
+        return;
+      }
+
+      setPassword("");
+
+      if (data.session) {
+        Alert.alert(
+          "Email confirmation required",
+          "Email confirmation must be enabled before continuing.",
+        );
+        return;
+      }
+
+      router.push({
+        pathname: "/verify-email",
+        params: {
+          email: cleanEmail,
+        },
+      });
+    } catch {
+      Alert.alert(
+        "Connection error",
+        "Please check your internet connection and try again.",
+      );
+    } finally {
+      submitting.current = false;
+      setLoading(false);
+    }
   };
 
   const handleGoogleSignup = () => {
     Alert.alert(
       "Coming soon",
-      "Google authentication will be connected during Supabase integration.",
+      "Google authentication will be available in a future update.",
     );
   };
 
@@ -109,7 +144,9 @@ export default function SignupScreen() {
   };
 
   const handleLogin = () => {
-    router.dismissTo("/login");
+    if (!submitting.current) {
+      router.dismissTo("/login");
+    }
   };
 
   return (
@@ -150,6 +187,7 @@ export default function SignupScreen() {
                 autoCapitalize="none"
                 autoCorrect={false}
                 autoComplete="email"
+                editable={!loading}
                 error={emailError}
                 icon={<Mail size={20} color={Colors.textSecondary} />}
               />
@@ -166,6 +204,7 @@ export default function SignupScreen() {
                 autoCapitalize="none"
                 autoCorrect={false}
                 autoComplete="new-password"
+                editable={!loading}
                 error={passwordError}
                 icon={<Lock size={20} color={Colors.textSecondary} />}
               />
@@ -191,7 +230,12 @@ export default function SignupScreen() {
                 ))}
               </View>
 
-              <Button title="Create account" onPress={handleSignup} />
+              <Button
+                title="Create account"
+                onPress={handleSignup}
+                loading={loading}
+                disabled={loading}
+              />
             </View>
 
             <View style={styles.dividerContainer}>
@@ -207,6 +251,7 @@ export default function SignupScreen() {
               variant="outline"
               icon={<GoogleIcon />}
               onPress={handleGoogleSignup}
+              disabled={loading}
             />
 
             <Text style={styles.termsText}>
@@ -234,6 +279,7 @@ export default function SignupScreen() {
 
               <Pressable
                 onPress={handleLogin}
+                disabled={loading}
                 accessibilityRole="button"
                 hitSlop={8}
               >

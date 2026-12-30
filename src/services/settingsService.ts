@@ -2,6 +2,10 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { DEFAULT_APP_SETTINGS, type AppSettings } from "../types/settings";
 
+import { supabase } from "../lib/supabase";
+
+import { getAccountStorageKey } from "../utils/accountStorage";
+
 // Storage configuration.
 
 const SETTINGS_STORAGE_KEY = "sprout:demo-settings-v1";
@@ -77,7 +81,7 @@ function normalizeBoolean(value: unknown, fallback: boolean): boolean {
   return typeof value === "boolean" ? value : fallback;
 }
 
-// Normalize the profile image URI.
+// Normalize profile image URI.
 
 function normalizeAvatarUri(value: unknown): string | null {
   if (typeof value !== "string") {
@@ -89,7 +93,7 @@ function normalizeAvatarUri(value: unknown): string | null {
   return uri.length > 0 ? uri : null;
 }
 
-// Normalize the default low-stock threshold.
+// Normalize default low-stock threshold.
 
 function normalizeThreshold(value: unknown, fallback: number): number {
   if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
@@ -99,7 +103,7 @@ function normalizeThreshold(value: unknown, fallback: number): number {
   return value;
 }
 
-// Validate and normalize stored settings.
+// Validate and normalize settings.
 
 export function normalizeSettings(value: unknown): AppSettings {
   const defaults = createDefaultSettings();
@@ -180,8 +184,10 @@ export function normalizeSettings(value: unknown): AppSettings {
   };
 }
 
-// Import the existing onboarding profile
-// when settings are initialized for the first time.
+// Import existing demo profile.
+//
+// Temporarily retained for compatibility.
+// Real seller accounts do not use this function.
 
 async function importDemoProfile(settings: AppSettings): Promise<AppSettings> {
   const storedProfile = await AsyncStorage.getItem(DEMO_PROFILE_STORAGE_KEY);
@@ -217,7 +223,10 @@ async function importDemoProfile(settings: AppSettings): Promise<AppSettings> {
   });
 }
 
-// Save application settings.
+// Save demo application settings.
+//
+// Temporarily retained until SettingsContext
+// is connected to authenticated seller storage.
 
 export async function saveSettings(
   settings: AppSettings,
@@ -226,6 +235,7 @@ export async function saveSettings(
 
   const data: SettingsStorageData = {
     version: SETTINGS_VERSION,
+
     settings: normalized,
   };
 
@@ -234,7 +244,9 @@ export async function saveSettings(
   return normalized;
 }
 
-// Load application settings.
+// Load demo application settings.
+//
+// Temporarily retained for compatibility.
 
 export async function loadSettings(): Promise<AppSettings> {
   const storedSettings = await AsyncStorage.getItem(SETTINGS_STORAGE_KEY);
@@ -259,13 +271,13 @@ export async function loadSettings(): Promise<AppSettings> {
     throw new Error("Saved settings could not be read.");
   }
 
-  // Validate the stored structure.
+  // Validate stored structure.
 
   if (!isRecord(parsedData) || !isRecord(parsedData.settings)) {
     throw new Error("Saved settings have an invalid format.");
   }
 
-  // Check the storage version.
+  // Check storage version.
 
   if (parsedData.version !== SETTINGS_VERSION) {
     throw new Error("The saved settings version is not supported.");
@@ -274,8 +286,8 @@ export async function loadSettings(): Promise<AppSettings> {
   return normalizeSettings(parsedData.settings);
 }
 
-// Reset settings to their default values.
-// Preserve the current seller profile.
+// Reset demo settings while preserving
+// the current seller profile.
 
 export async function resetSettings(
   currentSettings: AppSettings,
@@ -291,9 +303,294 @@ export async function resetSettings(
   });
 }
 
-// Remove only the saved settings record.
-// Does not remove products, sales, or notifications.
+// Remove only the demo settings record.
 
 export async function clearSettings(): Promise<void> {
   await AsyncStorage.removeItem(SETTINGS_STORAGE_KEY);
+}
+
+// ==================================================
+// AUTHENTICATED SELLER SETTINGS
+// ==================================================
+
+// Load real seller settings from Supabase
+// and cache them using account-specific storage.
+
+export async function loadSellerSettings(userId: string): Promise<AppSettings> {
+  const storageKey = getAccountStorageKey(userId, "settings");
+
+  // Verify the authenticated seller.
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError) {
+    throw authError;
+  }
+
+  if (!user || user.id !== userId) {
+    throw new Error("Invalid seller session.");
+  }
+
+  if (!user.email_confirmed_at) {
+    throw new Error("Email verification is required.");
+  }
+
+  // Load seller profile.
+
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("id, name, onboarding_completed")
+    .eq("id", userId)
+    .single();
+
+  if (profileError) {
+    throw profileError;
+  }
+
+  if (!profile.onboarding_completed) {
+    throw new Error("Seller onboarding is incomplete.");
+  }
+
+  // Load seller's own shop.
+
+  const { data: shop, error: shopError } = await supabase
+    .from("shops")
+    .select("id, name, address, contact_number, email")
+    .eq("owner_id", userId)
+    .single();
+
+  if (shopError) {
+    throw shopError;
+  }
+
+  // Load business preferences.
+
+  const { data: business, error: businessError } = await supabase
+    .from("business_settings")
+    .select(
+      `
+      default_low_stock_threshold,
+      show_shop_address,
+      show_contact_number,
+      show_shop_email,
+      show_seller_name,
+      receipt_footer
+    `,
+    )
+    .eq("shop_id", shop.id)
+    .single();
+
+  if (businessError) {
+    throw businessError;
+  }
+
+  // Convert database fields into app settings.
+
+  const settings = normalizeSettings({
+    profile: {
+      name: profile.name,
+
+      email: user.email ?? "",
+
+      avatarUri: null,
+    },
+
+    shop: {
+      name: shop.name,
+
+      address: shop.address ?? "",
+
+      contactNumber: shop.contact_number ?? "",
+
+      email: shop.email ?? "",
+    },
+
+    receipt: {
+      showShopAddress: business.show_shop_address,
+
+      showContactNumber: business.show_contact_number,
+
+      showShopEmail: business.show_shop_email,
+
+      showSellerName: business.show_seller_name,
+
+      footerMessage: business.receipt_footer,
+    },
+
+    business: {
+      currency: "PHP",
+
+      paymentMethod: "cash",
+
+      defaultLowStockThreshold: business.default_low_stock_threshold,
+    },
+  });
+
+  // Confirm the authenticated account
+  // has not changed during loading.
+
+  const {
+    data: { user: currentUser },
+    error: currentUserError,
+  } = await supabase.auth.getUser();
+
+  if (currentUserError || currentUser?.id !== userId) {
+    throw new Error("The seller session has changed.");
+  }
+
+  // Prepare account-specific storage data.
+
+  const storageData: SettingsStorageData = {
+    version: SETTINGS_VERSION,
+
+    settings,
+  };
+
+  // Cache settings under the seller's own account.
+
+  await AsyncStorage.setItem(storageKey, JSON.stringify(storageData));
+
+  return settings;
+}
+
+export async function saveSellerSettings(
+  userId: string,
+  current: AppSettings,
+  next: AppSettings,
+): Promise<AppSettings> {
+  const storageKey = getAccountStorageKey(userId, "settings");
+
+  const verifySeller = async () => {
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser();
+
+    if (error) throw error;
+
+    if (!user || user.id !== userId || !user.email_confirmed_at) {
+      throw new Error("Invalid seller session.");
+    }
+
+    return user;
+  };
+
+  const user = await verifySeller();
+
+  const threshold = next.business.defaultLowStockThreshold;
+
+  if (!Number.isInteger(threshold) || threshold < 0 || threshold > 2147483647) {
+    throw new Error("Invalid low-stock threshold.");
+  }
+
+  const normalized = normalizeSettings(next);
+
+  // Account email cannot be changed through settings.
+
+  normalized.profile.email = user.email ?? "";
+
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("id, onboarding_completed")
+    .eq("id", userId)
+    .single();
+
+  if (profileError) throw profileError;
+
+  if (!profile.onboarding_completed) {
+    throw new Error("Seller onboarding is incomplete.");
+  }
+
+  const { data: shop, error: shopError } = await supabase
+    .from("shops")
+    .select("id")
+    .eq("owner_id", userId)
+    .single();
+
+  if (shopError) throw shopError;
+
+  // Update seller name only when changed.
+
+  if (current.profile.name !== normalized.profile.name) {
+    await verifySeller();
+
+    const { error } = await supabase
+      .from("profiles")
+      .update({
+        name: normalized.profile.name,
+      })
+      .eq("id", userId)
+      .select("id")
+      .single();
+
+    if (error) throw error;
+  }
+
+  // Update shop details only when changed.
+
+  if (JSON.stringify(current.shop) !== JSON.stringify(normalized.shop)) {
+    await verifySeller();
+
+    const { error } = await supabase
+      .from("shops")
+      .update({
+        name: normalized.shop.name,
+        address: normalized.shop.address || null,
+        contact_number: normalized.shop.contactNumber || null,
+        email: normalized.shop.email || null,
+      })
+      .eq("id", shop.id)
+      .eq("owner_id", userId)
+      .select("id")
+      .single();
+
+    if (error) throw error;
+  }
+
+  // Update receipt and business preferences.
+
+  if (
+    JSON.stringify(current.receipt) !== JSON.stringify(normalized.receipt) ||
+    JSON.stringify(current.business) !== JSON.stringify(normalized.business)
+  ) {
+    await verifySeller();
+
+    const { error } = await supabase
+      .from("business_settings")
+      .update({
+        show_shop_address: normalized.receipt.showShopAddress,
+
+        show_contact_number: normalized.receipt.showContactNumber,
+
+        show_shop_email: normalized.receipt.showShopEmail,
+
+        show_seller_name: normalized.receipt.showSellerName,
+
+        receipt_footer: normalized.receipt.footerMessage,
+
+        default_low_stock_threshold:
+          normalized.business.defaultLowStockThreshold,
+      })
+      .eq("shop_id", shop.id)
+      .select("shop_id")
+      .single();
+
+    if (error) throw error;
+  }
+
+  await verifySeller();
+
+  // Save the seller's local cache.
+
+  const storageData: SettingsStorageData = {
+    version: SETTINGS_VERSION,
+    settings: normalized,
+  };
+
+  await AsyncStorage.setItem(storageKey, JSON.stringify(storageData));
+
+  return normalized;
 }

@@ -9,7 +9,8 @@ import {
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import { mockProducts } from "../constants/mockProducts";
+import { useAuth } from "../hooks/useAuth";
+import { getAccountStorageKey } from "../utils/accountStorage";
 
 import { CartQuantities } from "../types/cart";
 import { Product } from "../types/product";
@@ -46,20 +47,33 @@ type BusinessContextType = {
   completeSale: (cart: CartQuantities, cashReceived: number) => Promise<Sale>;
 };
 
-const STORAGE_KEY = "sprout:demo-business-v1";
-
 const BusinessContext = createContext<BusinessContextType | undefined>(
   undefined,
 );
 
 const initialData: BusinessData = {
-  products: mockProducts.map((product) => ({
-    ...product,
-  })),
+  products: [],
   sales: [],
 };
 
 export function BusinessProvider({ children }: { children: ReactNode }) {
+  const { userId } = useAuth();
+  return (
+    <AccountBusinessProvider key={userId ?? "signed-out"} userId={userId}>
+      {children}
+    </AccountBusinessProvider>
+  );
+}
+
+function AccountBusinessProvider({
+  children,
+  userId,
+}: {
+  children: ReactNode;
+  userId: string | null;
+}) {
+  const storageKey = userId ? getAccountStorageKey(userId, "business") : null;
+  const mountedRef = useRef(false);
   const [data, setData] = useState<BusinessData>(initialData);
 
   const [loading, setLoading] = useState(true);
@@ -74,10 +88,13 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
+    mountedRef.current = true;
+    readyRef.current = false;
 
     const loadData = async () => {
       try {
-        const storedData = await AsyncStorage.getItem(STORAGE_KEY);
+        if (!storageKey) return;
+        const storedData = await AsyncStorage.getItem(storageKey);
 
         let loadedData = initialData;
 
@@ -119,13 +136,15 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
 
     return () => {
       active = false;
+      mountedRef.current = false;
+      readyRef.current = false;
     };
-  }, []);
+  }, [storageKey]);
 
   // Check if business data is ready.
 
   const ensureReady = () => {
-    if (!readyRef.current) {
+    if (!storageKey || !mountedRef.current || !readyRef.current) {
       throw new Error("Business data is not ready.");
     }
 
@@ -139,10 +158,13 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
   // Save business data.
 
   const saveBusinessData = async (updatedData: BusinessData): Promise<void> => {
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updatedData));
+    if (!storageKey || !mountedRef.current || !readyRef.current) {
+      throw new Error("Business account is unavailable.");
+    }
+    await AsyncStorage.setItem(storageKey, JSON.stringify(updatedData));
 
     dataRef.current = updatedData;
-    setData(updatedData);
+    if (mountedRef.current) setData(updatedData);
   };
 
   // Normalize product names.

@@ -1,40 +1,38 @@
 import {
-    createContext,
-    useCallback,
-    useContext,
-    useEffect,
-    useMemo,
-    useRef,
-    useState,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
 } from "react";
-
-import type { ReactNode } from "react";
 
 import { useBusiness } from "./BusinessContext";
 
+import { useAuth } from "../hooks/useAuth";
+
 import type {
-    AppNotification,
-    NotificationPreferences,
-    NotificationSummary,
+  AppNotification,
+  NotificationPreferences,
+  NotificationSummary,
 } from "../types/notification";
 
 import {
-    createInitialNotificationData,
-    loadNotificationData,
-    saveNotificationData,
+  createInitialNotificationData,
+  loadNotificationData,
+  saveNotificationData,
+  type NotificationStorageData,
 } from "../services/notificationService";
 
-import type { NotificationStorageData } from "../services/notificationService";
-
 import {
-    filterNotifications,
-    getNotificationSummary,
-    markAllNotificationsAsRead,
-    markNotificationAsRead,
-    synchronizeStockNotifications,
+  filterNotifications,
+  getNotificationSummary,
+  markAllNotificationsAsRead,
+  markNotificationAsRead,
+  synchronizeStockNotifications,
 } from "../utils/notificationUtils";
-
-// Context structure.
 
 type NotificationContextValue = {
   notifications: AppNotification[];
@@ -68,27 +66,46 @@ type NotificationContextValue = {
   retryLoading: () => Promise<void>;
 };
 
-// Provider props.
-
 type NotificationProviderProps = {
   children: ReactNode;
 };
 
-// Storage update function.
+type AccountNotificationProviderProps = {
+  children: ReactNode;
+  userId: string | null;
+  authLoading: boolean;
+};
 
 type NotificationDataUpdater = (
   current: NotificationStorageData,
 ) => NotificationStorageData;
 
-// Create context.
-
 const NotificationContext = createContext<NotificationContextValue | undefined>(
   undefined,
 );
 
-// Notification provider.
+// Remount the notification provider
+// whenever the seller account changes.
 
 export function NotificationProvider({ children }: NotificationProviderProps) {
+  const { userId, loading } = useAuth();
+
+  return (
+    <AccountNotificationProvider
+      key={userId ?? "signed-out"}
+      userId={userId}
+      authLoading={loading}
+    >
+      {children}
+    </AccountNotificationProvider>
+  );
+}
+
+function AccountNotificationProvider({
+  children,
+  userId,
+  authLoading,
+}: AccountNotificationProviderProps) {
   const {
     products,
     loading: businessLoading,
@@ -105,9 +122,6 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
 
   const [storageError, setStorageError] = useState<string | null>(null);
 
-  // References prevent stale data
-  // during asynchronous operations.
-
   const dataRef = useRef(data);
 
   const productsRef = useRef(products);
@@ -118,28 +132,49 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
 
   const businessReadyRef = useRef(false);
 
-  // Serialize storage operations to
-  // prevent overlapping writes.
-
   const queueRef = useRef<Promise<void>>(Promise.resolve());
 
   const pendingWritesRef = useRef(0);
 
   const loadPromiseRef = useRef<Promise<void> | null>(null);
 
-  // Keep the latest inventory available.
+  // Keep the current seller's inventory available.
 
   useEffect(() => {
     productsRef.current = products;
 
-    businessReadyRef.current = !businessLoading && !businessStorageError;
-  }, [products, businessLoading, businessStorageError]);
+    businessReadyRef.current =
+      Boolean(userId) &&
+      !authLoading &&
+      !businessLoading &&
+      !businessStorageError;
+  }, [userId, authLoading, products, businessLoading, businessStorageError]);
 
-  // Load saved notifications.
+  // Load seller-specific notifications.
 
   const initializeNotifications = useCallback((): Promise<void> => {
+    if (authLoading) {
+      return Promise.resolve();
+    }
+
     if (loadPromiseRef.current) {
       return loadPromiseRef.current;
+    }
+
+    if (!userId) {
+      readyRef.current = false;
+
+      const initialData = createInitialNotificationData();
+
+      dataRef.current = initialData;
+
+      if (mountedRef.current) {
+        setData(initialData);
+        setStorageError(null);
+        setLoading(false);
+      }
+
+      return Promise.resolve();
     }
 
     const operation = (async () => {
@@ -153,7 +188,11 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
       try {
         await queueRef.current;
 
-        const savedData = await loadNotificationData();
+        if (!mountedRef.current) {
+          return;
+        }
+
+        const savedData = await loadNotificationData(userId);
 
         if (!mountedRef.current) {
           return;
@@ -165,16 +204,16 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
 
         readyRef.current = true;
       } catch (error) {
-        if (!mountedRef.current) {
-          return;
+        readyRef.current = false;
+
+        if (mountedRef.current) {
+          const message =
+            error instanceof Error
+              ? error.message
+              : "Unable to load notifications.";
+
+          setStorageError(message);
         }
-
-        const message =
-          error instanceof Error
-            ? error.message
-            : "Unable to load notifications.";
-
-        setStorageError(message);
       } finally {
         if (mountedRef.current) {
           setLoading(false);
@@ -189,9 +228,9 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
     });
 
     return operation;
-  }, []);
+  }, [userId, authLoading]);
 
-  // Initialize on application startup.
+  // Initialize and clean up the provider.
 
   useEffect(() => {
     mountedRef.current = true;
@@ -204,12 +243,20 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
     };
   }, [initializeNotifications]);
 
-  // Queue notification updates.
+  // Serialize notification updates.
 
   const enqueueUpdate = useCallback(
     (updater: NotificationDataUpdater): Promise<void> => {
-      if (!readyRef.current) {
-        return Promise.reject(new Error("Notifications are not ready yet."));
+      if (
+        !userId ||
+        authLoading ||
+        !mountedRef.current ||
+        !readyRef.current ||
+        loadPromiseRef.current
+      ) {
+        return Promise.reject(
+          new Error("Seller notifications are not ready yet."),
+        );
       }
 
       pendingWritesRef.current += 1;
@@ -220,29 +267,43 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
 
       const operation = queueRef.current.then(async () => {
         try {
-          if (!readyRef.current) {
-            throw new Error("Notifications are not ready yet.");
+          if (!mountedRef.current || !readyRef.current) {
+            throw new Error("Seller notifications are unavailable.");
           }
 
           const current = dataRef.current;
 
           const next = updater(current);
 
-          // Avoid unnecessary writes.
+          // Avoid unnecessary storage writes.
 
-          if (next === current) {
+          if (
+            next === current ||
+            JSON.stringify(next) === JSON.stringify(current)
+          ) {
             return;
           }
 
-          const savedData = await saveNotificationData(next);
+          const savedData = await saveNotificationData(
+            userId,
+            next,
+            current.preferences,
+          );
+
+          if (!mountedRef.current) {
+            return;
+          }
 
           dataRef.current = savedData;
 
-          if (mountedRef.current) {
-            setData(savedData);
-            setStorageError(null);
-          }
+          setData(savedData);
+
+          setStorageError(null);
         } catch (error) {
+          // Require a fresh load after a failed save.
+
+          readyRef.current = false;
+
           const message =
             error instanceof Error
               ? error.message
@@ -262,22 +323,24 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
         }
       });
 
-      // Keep the queue usable even
-      // when a previous operation fails.
-
-      queueRef.current = operation.catch(() => {
-        // Error is handled by caller.
-      });
+      queueRef.current = operation.catch(() => undefined);
 
       return operation;
     },
-    [],
+    [userId, authLoading],
   );
 
-  // Synchronize with actual inventory.
+  // Synchronize notifications with inventory.
 
-  const refreshNotifications = useCallback(async () => {
-    if (!readyRef.current || !businessReadyRef.current) {
+  const refreshNotifications = useCallback(async (): Promise<void> => {
+    if (
+      !userId ||
+      authLoading ||
+      !mountedRef.current ||
+      !readyRef.current ||
+      !businessReadyRef.current ||
+      loadPromiseRef.current
+    ) {
       return;
     }
 
@@ -288,9 +351,7 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
 
       const updatedNotifications = synchronizeStockNotifications(
         productsRef.current,
-
         current.notifications,
-
         current.preferences,
       );
 
@@ -304,15 +365,18 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
         notifications: updatedNotifications,
       };
     });
-  }, [enqueueUpdate]);
+  }, [userId, authLoading, enqueueUpdate]);
 
-  // Automatically monitor inventory.
+  // Automatically monitor inventory changes.
 
   useEffect(() => {
     if (
+      !userId ||
+      authLoading ||
       loading ||
       businessLoading ||
       businessStorageError ||
+      storageError ||
       !readyRef.current
     ) {
       return;
@@ -322,21 +386,23 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
       console.error("Unable to synchronize notifications:", error);
     });
   }, [
+    userId,
+    authLoading,
     products,
     loading,
     businessLoading,
     businessStorageError,
+    storageError,
     refreshNotifications,
   ]);
 
   // Mark one notification as read.
 
   const markAsRead = useCallback(
-    async (notificationId: string) => {
+    async (notificationId: string): Promise<void> => {
       await enqueueUpdate((current) => {
         const updated = markNotificationAsRead(
           current.notifications,
-
           notificationId,
         );
 
@@ -356,7 +422,7 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
 
   // Mark all notifications as read.
 
-  const markAllAsRead = useCallback(async () => {
+  const markAllAsRead = useCallback(async (): Promise<void> => {
     await enqueueUpdate((current) => {
       const updated = markAllNotificationsAsRead(current.notifications);
 
@@ -372,10 +438,10 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
     });
   }, [enqueueUpdate]);
 
-  // Update notification preferences.
+  // Update cloud notification preferences.
 
   const updatePreferences = useCallback(
-    async (updates: Partial<NotificationPreferences>) => {
+    async (updates: Partial<NotificationPreferences>): Promise<void> => {
       await enqueueUpdate((current) => {
         const preferences: NotificationPreferences = {
           enabled: updates.enabled ?? current.preferences.enabled,
@@ -390,9 +456,7 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
         const updatedNotifications = businessReadyRef.current
           ? synchronizeStockNotifications(
               productsRef.current,
-
               current.notifications,
-
               preferences,
             )
           : current.notifications;
@@ -411,10 +475,10 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
 
   // Retry loading after an error.
 
-  const retryLoading = useCallback(async () => {
+  const retryLoading = useCallback(async (): Promise<void> => {
     await initializeNotifications();
 
-    if (readyRef.current) {
+    if (mountedRef.current && readyRef.current) {
       await refreshNotifications();
     }
   }, [initializeNotifications, refreshNotifications]);
@@ -440,7 +504,7 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
     [data.notifications],
   );
 
-  // Prepare context value.
+  // Prepare the shared context value.
 
   const value = useMemo<NotificationContextValue>(
     () => ({
@@ -456,7 +520,7 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
 
       unreadCount: summary.unreadCount,
 
-      loading: loading || businessLoading,
+      loading: loading || authLoading || businessLoading,
 
       saving,
 
@@ -478,6 +542,7 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
       unreadNotifications,
       summary,
       loading,
+      authLoading,
       businessLoading,
       saving,
       storageError,
@@ -497,7 +562,7 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
   );
 }
 
-// Access notification context.
+// Access the notification context.
 
 export function useNotificationContext(): NotificationContextValue {
   const context = useContext(NotificationContext);

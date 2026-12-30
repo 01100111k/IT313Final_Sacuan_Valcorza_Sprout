@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+﻿import { useMemo, useRef, useState } from "react";
 
 import {
   ActivityIndicator,
@@ -17,27 +17,27 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PackageSearch, Search, X } from "lucide-react-native";
 
-import CashierProductCard from "../../components/CashierProductCard";
+import CashierProductCard from "../../../components/CashierProductCard";
 
-import CartButton from "../../components/CartButton";
+import CartButton from "../../../components/CartButton";
 
-import CartModal from "../../components/CartModal";
+import CartModal from "../../../components/CartModal";
 
-import CheckoutModal from "../../components/CheckoutModal";
+import CheckoutModal from "../../../components/CheckoutModal";
 
-import ReceiptModal from "../../components/ReceiptModal";
+import ReceiptModal from "../../../components/ReceiptModal";
 
-import { useBusiness } from "../../context/BusinessContext";
+import { useBusiness } from "../../../context/BusinessContext";
 
-import { Product, ProductCategory } from "../../types/product";
+import { Product, ProductCategory } from "../../../types/product";
 
-import { CartItem, CartQuantities } from "../../types/cart";
+import { CartItem, CartQuantities } from "../../../types/cart";
 
-import { Sale } from "../../types/sale";
+import { Sale } from "../../../types/sale";
 
-import { Colors } from "../../constants/colors";
-import { Radius, Spacing } from "../../constants/spacing";
-import { Typography } from "../../constants/typography";
+import { Colors } from "../../../constants/colors";
+import { Radius, Spacing } from "../../../constants/spacing";
+import { Typography } from "../../../constants/typography";
 
 type CategoryFilter = "All" | ProductCategory;
 
@@ -679,3 +679,4 @@ const styles = StyleSheet.create({
     zIndex: 100,
   },
 });
+

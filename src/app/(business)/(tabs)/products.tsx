@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+﻿import { useMemo, useState } from "react";
 
 import {
   ActivityIndicator,
@@ -26,32 +26,32 @@ import {
   X,
 } from "lucide-react-native";
 
-import Button from "../../components/Button";
-import DeleteProductModal from "../../components/DeleteProductModal";
-import ProductActionsModal from "../../components/ProductActionsModal";
-import ProductFormModal from "../../components/ProductFormModal";
-import ProductListCard from "../../components/ProductListCard";
-import RestockModal from "../../components/RestockModal";
+import Button from "../../../components/Button";
+import DeleteProductModal from "../../../components/DeleteProductModal";
+import ProductActionsModal from "../../../components/ProductActionsModal";
+import ProductFormModal from "../../../components/ProductFormModal";
+import ProductListCard from "../../../components/ProductListCard";
+import RestockModal from "../../../components/RestockModal";
 
 import {
   useBusiness,
   type NewProductInput,
-} from "../../context/BusinessContext";
+} from "../../../context/BusinessContext";
 
-import { Product, ProductCategory } from "../../types/product";
+import { Product, ProductCategory } from "../../../types/product";
 
-import useSettings from "../../hooks/useSettings";
+import useSettings from "../../../hooks/useSettings";
 import {
   initialProductFormValues,
   toProductFormValues,
   type ProductFormValues,
-} from "../../utils/productValidation";
+} from "../../../utils/productValidation";
 
-import { deleteProductImage } from "../../services/productImageService";
+import { deleteProductImage } from "../../../services/productImageService";
 
-import { Colors } from "../../constants/colors";
-import { Radius, Spacing } from "../../constants/spacing";
-import { Typography } from "../../constants/typography";
+import { Colors } from "../../../constants/colors";
+import { Radius, Spacing } from "../../../constants/spacing";
+import { Typography } from "../../../constants/typography";
 
 type CategoryFilter = "All" | ProductCategory;
 
@@ -972,3 +972,4 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.xl,
   },
 });
+

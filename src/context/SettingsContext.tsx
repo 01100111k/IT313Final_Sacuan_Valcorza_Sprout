@@ -1,45 +1,39 @@
 import {
-    createContext,
-    useCallback,
-    useContext,
-    useEffect,
-    useMemo,
-    useRef,
-    useState,
-    type ReactNode,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
 } from "react";
 
 import type {
-    AppSettings,
-    BusinessSettingsUpdate,
-    ProfileUpdate,
-    ReceiptSettingsUpdate,
-    ShopDetailsUpdate,
+  AppSettings,
+  BusinessSettingsUpdate,
+  ProfileUpdate,
+  ReceiptSettingsUpdate,
+  ShopDetailsUpdate,
 } from "../types/settings";
 
 import {
-    createDefaultSettings,
-    loadSettings,
-    saveSettings,
+  createDefaultSettings,
+  loadSellerSettings,
+  saveSellerSettings,
 } from "../services/settingsService";
 
-// Settings context structure.
+import { useAuth } from "../hooks/useAuth";
 
 type SettingsContextValue = {
   settings: AppSettings;
-
   profile: AppSettings["profile"];
-
   shop: AppSettings["shop"];
-
   receipt: AppSettings["receipt"];
-
   business: AppSettings["business"];
 
   loading: boolean;
-
   saving: boolean;
-
   storageError: string | null;
 
   updateProfile: (updates: ProfileUpdate) => Promise<void>;
@@ -55,23 +49,39 @@ type SettingsContextValue = {
   retryLoading: () => Promise<void>;
 };
 
-// Provider props.
-
 type SettingsProviderProps = {
   children: ReactNode;
 };
 
-// Settings updater.
-
 type SettingsUpdater = (current: AppSettings) => AppSettings;
-
-// Create context.
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
 
-// Settings provider.
+// Remount settings whenever the seller account changes.
 
 export function SettingsProvider({ children }: SettingsProviderProps) {
+  const { userId, loading } = useAuth();
+
+  return (
+    <AccountSettingsProvider
+      key={userId ?? "signed-out"}
+      userId={userId}
+      authLoading={loading}
+    >
+      {children}
+    </AccountSettingsProvider>
+  );
+}
+
+function AccountSettingsProvider({
+  children,
+  userId,
+  authLoading,
+}: {
+  children: ReactNode;
+  userId: string | null;
+  authLoading: boolean;
+}) {
   const [settings, setSettings] = useState<AppSettings>(createDefaultSettings);
 
   const [loading, setLoading] = useState(true);
@@ -79,9 +89,6 @@ export function SettingsProvider({ children }: SettingsProviderProps) {
   const [saving, setSaving] = useState(false);
 
   const [storageError, setStorageError] = useState<string | null>(null);
-
-  // Keep the latest settings available
-  // for asynchronous operations.
 
   const settingsRef = useRef(settings);
 
@@ -91,38 +98,47 @@ export function SettingsProvider({ children }: SettingsProviderProps) {
 
   const pendingWritesRef = useRef(0);
 
-  // Queue storage operations to prevent
-  // simultaneous writes.
-
   const queueRef = useRef<Promise<void>>(Promise.resolve());
 
   const loadPromiseRef = useRef<Promise<void> | null>(null);
 
-  // Load saved settings.
+  // Load authenticated seller settings.
 
   const initializeSettings = useCallback(async (): Promise<void> => {
+    if (authLoading) return;
+
     if (loadPromiseRef.current) {
       return loadPromiseRef.current;
     }
 
+    if (!userId) {
+      readyRef.current = false;
+
+      const defaults = createDefaultSettings();
+
+      settingsRef.current = defaults;
+
+      setSettings(defaults);
+      setStorageError(null);
+      setLoading(false);
+
+      return;
+    }
+
     const operation = (async () => {
+      readyRef.current = false;
+
       if (mountedRef.current) {
         setLoading(true);
         setStorageError(null);
       }
 
       try {
-        // Wait for existing writes.
-
         await queueRef.current;
 
-        readyRef.current = false;
+        const loadedSettings = await loadSellerSettings(userId);
 
-        const loadedSettings = await loadSettings();
-
-        if (!mountedRef.current) {
-          return;
-        }
+        if (!mountedRef.current) return;
 
         settingsRef.current = loadedSettings;
 
@@ -134,7 +150,9 @@ export function SettingsProvider({ children }: SettingsProviderProps) {
 
         if (mountedRef.current) {
           setStorageError(
-            error instanceof Error ? error.message : "Unable to load settings.",
+            error instanceof Error
+              ? error.message
+              : "Unable to load seller settings.",
           );
         }
       } finally {
@@ -151,10 +169,9 @@ export function SettingsProvider({ children }: SettingsProviderProps) {
     } finally {
       loadPromiseRef.current = null;
     }
-  }, []);
+  }, [userId, authLoading]);
 
-  // Initialize settings when the provider
-  // is mounted.
+  // Initialize and clean up account settings.
 
   useEffect(() => {
     mountedRef.current = true;
@@ -168,13 +185,18 @@ export function SettingsProvider({ children }: SettingsProviderProps) {
     };
   }, [initializeSettings]);
 
-  // Queue and persist settings changes.
+  // Serialize settings updates.
 
   const enqueueUpdate = useCallback(
     (updater: SettingsUpdater): Promise<void> => {
-      if (!readyRef.current || loadPromiseRef.current) {
+      if (
+        !userId ||
+        !mountedRef.current ||
+        !readyRef.current ||
+        loadPromiseRef.current
+      ) {
         return Promise.reject(
-          new Error("Settings are not ready. Please try again."),
+          new Error("Seller settings are not ready. Please try again."),
         );
       }
 
@@ -186,57 +208,56 @@ export function SettingsProvider({ children }: SettingsProviderProps) {
 
       const operation = queueRef.current
         .then(async () => {
-          if (!readyRef.current) {
-            throw new Error("Settings are unavailable.");
+          if (!mountedRef.current || !readyRef.current) {
+            throw new Error("Seller settings are unavailable.");
           }
 
           const current = settingsRef.current;
 
           const next = updater(current);
 
-          // Avoid unnecessary storage writes.
-
           if (JSON.stringify(current) === JSON.stringify(next)) {
             return;
           }
 
-          const savedSettings = await saveSettings(next);
+          const savedSettings = await saveSellerSettings(userId, current, next);
+
+          if (!mountedRef.current) return;
 
           settingsRef.current = savedSettings;
 
-          if (mountedRef.current) {
-            setSettings(savedSettings);
+          setSettings(savedSettings);
 
-            setStorageError(null);
-          }
+          setStorageError(null);
         })
         .catch((error: unknown) => {
+          // Require a fresh cloud load after a failed save.
+
+          readyRef.current = false;
+
           if (mountedRef.current) {
             setStorageError(
               error instanceof Error
                 ? error.message
-                : "Unable to save settings.",
+                : "Unable to save seller settings.",
             );
           }
 
           throw error;
         })
         .finally(() => {
-          pendingWritesRef.current -= 1;
+          pendingWritesRef.current = Math.max(0, pendingWritesRef.current - 1);
 
           if (mountedRef.current) {
             setSaving(pendingWritesRef.current > 0);
           }
         });
 
-      // Allow future writes even if
-      // an earlier operation fails.
-
       queueRef.current = operation.catch(() => undefined);
 
       return operation;
     },
-    [],
+    [userId],
   );
 
   // Update seller profile.
@@ -249,13 +270,17 @@ export function SettingsProvider({ children }: SettingsProviderProps) {
         profile: {
           ...current.profile,
           ...updates,
+
+          // Account email remains read-only.
+
+          email: current.profile.email,
         },
       }));
     },
     [enqueueUpdate],
   );
 
-  // Update shop information.
+  // Update shop details.
 
   const updateShopDetails = useCallback(
     (updates: ShopDetailsUpdate): Promise<void> => {
@@ -271,7 +296,7 @@ export function SettingsProvider({ children }: SettingsProviderProps) {
     [enqueueUpdate],
   );
 
-  // Update receipt customization.
+  // Update receipt preferences.
 
   const updateReceiptSettings = useCallback(
     (updates: ReceiptSettingsUpdate): Promise<void> => {
@@ -296,11 +321,11 @@ export function SettingsProvider({ children }: SettingsProviderProps) {
 
         if (
           threshold !== undefined &&
-          (!Number.isSafeInteger(threshold) || threshold < 0)
+          (!Number.isInteger(threshold) ||
+            threshold < 0 ||
+            threshold > 2147483647)
         ) {
-          throw new Error(
-            "The low-stock threshold must be a non-negative whole number.",
-          );
+          throw new Error("Please enter a valid low-stock threshold.");
         }
 
         return {
@@ -320,8 +345,8 @@ export function SettingsProvider({ children }: SettingsProviderProps) {
     [enqueueUpdate],
   );
 
-  // Restore shop, receipt and business
-  // preferences while preserving the profile.
+  // Restore default business settings
+  // while preserving the seller profile.
 
   const resetBusinessSettings = useCallback((): Promise<void> => {
     return enqueueUpdate((current) => {
@@ -337,7 +362,7 @@ export function SettingsProvider({ children }: SettingsProviderProps) {
     });
   }, [enqueueUpdate]);
 
-  // Retry loading saved settings.
+  // Retry loading settings from Supabase.
 
   const retryLoading = useCallback(async (): Promise<void> => {
     await initializeSettings();
@@ -357,7 +382,7 @@ export function SettingsProvider({ children }: SettingsProviderProps) {
 
       business: settings.business,
 
-      loading,
+      loading: loading || authLoading,
 
       saving,
 
@@ -378,6 +403,7 @@ export function SettingsProvider({ children }: SettingsProviderProps) {
     [
       settings,
       loading,
+      authLoading,
       saving,
       storageError,
       updateProfile,

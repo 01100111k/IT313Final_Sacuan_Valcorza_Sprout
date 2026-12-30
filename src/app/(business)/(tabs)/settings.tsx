@@ -1,5 +1,6 @@
-import { useRouter } from "expo-router";
-import { useState } from "react";
+﻿import { useRouter } from "expo-router";
+import { useRef, useState } from "react";
+import { useAuthContext } from "../../../context/AuthContext";
 
 import {
   ActivityIndicator,
@@ -30,46 +31,48 @@ import {
   Wallet,
 } from "lucide-react-native";
 
-import Button from "../../components/Button";
+import Button from "../../../components/Button";
 
-import ProfileAvatar from "../../components/ProfileAvatar";
+import ProfileAvatar from "../../../components/ProfileAvatar";
 
-import SettingsRow from "../../components/SettingsRow";
+import SettingsRow from "../../../components/SettingsRow";
 
-import SettingsSection from "../../components/SettingsSection";
+import SettingsSection from "../../../components/SettingsSection";
 
-import SettingsToggle from "../../components/SettingsToggle";
+import SettingsToggle from "../../../components/SettingsToggle";
 
-import EditProfileModal from "../../components/EditProfileModal";
-import EditShopDetailsModal from "../../components/EditShopDetailsModal";
-import LowStockThresholdModal from "../../components/LowStockThresholdModal";
-import ReceiptSettingsModal from "../../components/ReceiptSettingsModal";
+import EditProfileModal from "../../../components/EditProfileModal";
+import EditShopDetailsModal from "../../../components/EditShopDetailsModal";
+import LowStockThresholdModal from "../../../components/LowStockThresholdModal";
+import ReceiptSettingsModal from "../../../components/ReceiptSettingsModal";
 import SettingsInfoModal, {
   type SettingsInfoType,
-} from "../../components/SettingsInfoModal";
-import type { NotificationPreferences } from "../../types/notification";
+} from "../../../components/SettingsInfoModal";
+import type { NotificationPreferences } from "../../../types/notification";
 
-import { useSettings } from "../../hooks/useSettings";
+import { useSettings } from "../../../hooks/useSettings";
 
-import { useNotifications } from "../../hooks/useNotifications";
+import { useNotifications } from "../../../hooks/useNotifications";
 
 import type {
   BusinessSettingsUpdate,
   ProfileUpdate,
   ReceiptSettingsUpdate,
   ShopDetailsUpdate,
-} from "../../types/settings";
+} from "../../../types/settings";
 
-import { Colors } from "../../constants/colors";
+import { Colors } from "../../../constants/colors";
 
-import { Typography } from "../../constants/typography";
+import { Typography } from "../../../constants/typography";
 
-import { Radius, Spacing } from "../../constants/spacing";
+import { Radius, Spacing } from "../../../constants/spacing";
 
 // Settings screen.
 
 export default function SettingsScreen() {
   const router = useRouter();
+  const { signOut } = useAuthContext();
+  const signOutBusy = useRef(false);
   const { width, fontScale } = useWindowDimensions();
 
   const compact = width < 360 || fontScale > 1.3;
@@ -229,19 +232,44 @@ export default function SettingsScreen() {
   const handleAbout = () => setInfoType("about");
   const handleCloseInfo = () => setInfoType(null);
 
-  // Demo sign-out. Preserve all locally stored business records.
+  // End the authenticated session without deleting business records.
+
+  const performSignOut = async () => {
+    if (signOutBusy.current) return;
+    signOutBusy.current = true;
+
+    try {
+      await signOut();
+      // The protected root navigator removes business routes.
+      // The index screen handles signed-out redirection.
+    } catch (error) {
+      Alert.alert(
+        "Unable to sign out",
+        error instanceof Error ? error.message : "Please try again.",
+      );
+    } finally {
+      signOutBusy.current = false;
+    }
+  };
 
   const handleSignOut = () => {
+    if (signOutBusy.current) return;
+
+    if (saving || notificationsSaving) {
+      Alert.alert("Please wait", "Your settings are still being saved.");
+      return;
+    }
+
     Alert.alert(
       "Sign out?",
-      "Are you sure you want to sign out? Your locally stored business records will not be deleted.",
+      "Are you sure you want to sign out? Your saved business records will not be deleted.",
       [
         { text: "Cancel", style: "cancel" },
         {
           text: "Sign out",
           style: "destructive",
           onPress: () => {
-            router.replace("/login");
+            void performSignOut();
           },
         },
       ],
@@ -769,3 +797,4 @@ const styles = StyleSheet.create({
     lineHeight: Typography.lineHeight.tight,
   },
 });
+

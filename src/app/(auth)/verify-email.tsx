@@ -1,18 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-    Alert,
-    Keyboard,
-    KeyboardAvoidingView,
-    Platform,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  Alert,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
-
 import { ArrowLeft, MailCheck } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -24,10 +23,9 @@ import { Colors } from "../../constants/colors";
 import { Radius, Spacing } from "../../constants/spacing";
 import { Typography } from "../../constants/typography";
 
-const RESEND_COOLDOWN = 60;
+import { resendVerification, verifyEmail } from "../../services/authService";
 
-// Temporary verification code for UI testing.
-const DEMO_CODE = "123456";
+const RESEND_COOLDOWN = 60;
 
 export default function VerifyEmailScreen() {
   const router = useRouter();
@@ -36,12 +34,19 @@ export default function VerifyEmailScreen() {
     email?: string;
   }>();
 
-  const email = typeof params.email === "string" ? params.email : "";
+  const email =
+    typeof params.email === "string" ? params.email.trim().toLowerCase() : "";
 
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState("");
 
   const [countdown, setCountdown] = useState(RESEND_COOLDOWN);
+  const [verifying, setVerifying] = useState(false);
+  const [resending, setResending] = useState(false);
+
+  const busyRef = useRef(false);
+
+  const isBusy = verifying || resending;
 
   useEffect(() => {
     if (countdown <= 0) return;
@@ -53,7 +58,9 @@ export default function VerifyEmailScreen() {
     return () => clearTimeout(timer);
   }, [countdown]);
 
-  const handleVerify = () => {
+  const handleVerify = async () => {
+    if (busyRef.current) return;
+
     setCodeError("");
 
     if (!email) {
@@ -61,45 +68,104 @@ export default function VerifyEmailScreen() {
       return;
     }
 
-    if (code.length !== 6) {
+    if (!/^\d{6}$/.test(code)) {
       setCodeError("Please enter the complete 6-digit code.");
-      return;
-    }
-
-    if (code !== DEMO_CODE) {
-      setCodeError("Incorrect verification code. Please try again.");
       return;
     }
 
     Keyboard.dismiss();
 
-    // Temporary onboarding navigation.
-    // Real verification will use Supabase.
+    busyRef.current = true;
+    setVerifying(true);
 
-    setCode("");
+    try {
+      const { data, error } = await verifyEmail(email, code);
 
-    router.replace({
-      pathname: "/setup-name",
-      params: {
-        email,
-      },
-    });
+      if (error) {
+        if (error.code === "otp_expired") {
+          setCodeError(
+            "The verification code is invalid or expired. Please request a new code.",
+          );
+        } else if (error.status === 429) {
+          setCodeError("Too many attempts. Please try again later.");
+        } else {
+          setCodeError(error.message);
+        }
+
+        return;
+      }
+
+      if (!data.user || !data.session) {
+        setCodeError(
+          "Unable to establish your session. Please try signing in.",
+        );
+        return;
+      }
+
+      setCode("");
+
+      router.replace({
+        pathname: "/setup-name",
+        params: {
+          email: data.user.email ?? email,
+        },
+      });
+    } catch {
+      setCodeError(
+        "Unable to verify your email. Please check your internet connection.",
+      );
+    } finally {
+      busyRef.current = false;
+      setVerifying(false);
+    }
   };
 
-  const handleResend = () => {
-    if (countdown > 0 || !email) return;
+  const handleResend = async () => {
+    if (busyRef.current || countdown > 0 || !email) return;
 
-    setCode("");
+    busyRef.current = true;
+    setResending(true);
     setCodeError("");
-    setCountdown(RESEND_COOLDOWN);
 
-    Alert.alert(
-      "Resend requested",
-      "This is a UI test. No actual verification email was sent.",
-    );
+    try {
+      const { error } = await resendVerification(email);
+
+      if (error) {
+        if (error.status === 429) {
+          setCountdown(RESEND_COOLDOWN);
+
+          Alert.alert(
+            "Please wait",
+            "Too many email requests. Please try again later.",
+          );
+        } else {
+          Alert.alert("Unable to resend code", error.message);
+        }
+
+        return;
+      }
+
+      setCode("");
+      setCountdown(RESEND_COOLDOWN);
+
+      Alert.alert(
+        "Verification email sent",
+        "Please check your inbox for your verification code.",
+      );
+    } catch {
+      Alert.alert(
+        "Connection error",
+        "Please check your internet connection and try again.",
+      );
+    } finally {
+      busyRef.current = false;
+      setResending(false);
+    }
   };
 
   const handleBack = () => {
+    if (busyRef.current) return;
+
     router.dismissTo("/signup");
   };
 
@@ -139,13 +205,20 @@ export default function VerifyEmailScreen() {
               <VerificationCodeInput
                 value={code}
                 onChange={(value) => {
+                  if (busyRef.current) return;
+
                   setCode(value);
                   setCodeError("");
                 }}
                 error={codeError}
               />
 
-              <Button title="Verify email" onPress={handleVerify} />
+              <Button
+                title="Verify email"
+                onPress={handleVerify}
+                loading={verifying}
+                disabled={isBusy || !email}
+              />
             </View>
 
             <View style={styles.resendSection}>
@@ -155,34 +228,43 @@ export default function VerifyEmailScreen() {
 
               <Pressable
                 onPress={handleResend}
-                disabled={countdown > 0 || !email}
+                disabled={countdown > 0 || !email || isBusy}
                 accessibilityRole="button"
                 accessibilityState={{
-                  disabled: countdown > 0 || !email,
+                  disabled: countdown > 0 || !email || isBusy,
                 }}
                 style={styles.resendButton}
               >
                 <Text
                   style={[
                     styles.linkText,
-                    (countdown > 0 || !email) && styles.disabledText,
+                    (countdown > 0 || !email || isBusy) && styles.disabledText,
                   ]}
                 >
-                  {countdown > 0
-                    ? `Resend code in ${countdown}s`
-                    : "Resend code"}
+                  {resending
+                    ? "Sending code..."
+                    : countdown > 0
+                      ? `Resend code in ${countdown}s`
+                      : "Resend code"}
                 </Text>
               </Pressable>
             </View>
 
             <Pressable
               onPress={handleBack}
+              disabled={isBusy}
               accessibilityRole="button"
+              accessibilityState={{ disabled: isBusy }}
               style={styles.backLink}
             >
-              <ArrowLeft size={18} color={Colors.primary} />
+              <ArrowLeft
+                size={18}
+                color={isBusy ? Colors.textMuted : Colors.primary}
+              />
 
-              <Text style={styles.linkText}>Back to sign up</Text>
+              <Text style={[styles.linkText, isBusy && styles.disabledText]}>
+                Back to sign up
+              </Text>
             </Pressable>
           </View>
         </ScrollView>
@@ -268,7 +350,6 @@ const styles = StyleSheet.create({
   resendDescription: {
     fontSize: Typography.size.md,
     color: Colors.textSecondary,
-    textAlign: "center",
   },
 
   resendButton: {

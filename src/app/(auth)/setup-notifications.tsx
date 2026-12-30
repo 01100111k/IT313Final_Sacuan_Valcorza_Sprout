@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   Alert,
@@ -10,17 +10,16 @@ import {
 } from "react-native";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
-
-import { SafeAreaView } from "react-native-safe-area-context";
-
 import { Bell, BellRing, Package, Sprout } from "lucide-react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import Button from "../../components/Button";
 import Card from "../../components/Card";
 import OnboardingProgress from "../../components/OnboardingProgress";
 
-import { useNotifications } from "../../hooks/useNotifications";
-import { useSettings } from "../../hooks/useSettings";
+import { useAuthContext } from "../../context/AuthContext";
+
+import { completeSellerOnboarding } from "../../services/profileService";
 
 import {
   hasProfileFormErrors,
@@ -35,40 +34,32 @@ import { Typography } from "../../constants/typography";
 export default function SetupNotificationsScreen() {
   const router = useRouter();
 
+  const { refreshAccount, userId, status } = useAuthContext();
+
   const params = useLocalSearchParams<{
-    email?: string;
     name?: string;
+    expectedUserId?: string;
   }>();
 
   const name =
     typeof params.name === "string" ? normalizeProfileName(params.name) : "";
 
-  const email = typeof params.email === "string" ? params.email.trim() : "";
-
-  // Shared profile settings.
-
-  const {
-    profile,
-    updateProfile,
-    loading: settingsLoading,
-    saving: settingsSaving,
-    storageError: settingsError,
-    retryLoading: retrySettings,
-  } = useSettings();
-
-  // Shared notification preferences.
-
-  const {
-    updatePreferences,
-    loading: notificationsLoading,
-    saving: notificationsSaving,
-    storageError: notificationsError,
-    retryLoading: retryNotifications,
-  } = useNotifications();
-
-  // Local submission state.
+  const expectedUserId =
+    typeof params.expectedUserId === "string" ? params.expectedUserId : "";
+  const sessionMatches = Boolean(expectedUserId) && userId === expectedUserId;
+  const currentUserRef = useRef(userId);
+  currentUserRef.current = userId;
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const [saving, setSaving] = useState(false);
+
+  const [completed, setCompleted] = useState(false);
 
   const [selectedPreference, setSelectedPreference] = useState<boolean | null>(
     null,
@@ -76,132 +67,95 @@ export default function SetupNotificationsScreen() {
 
   const busyRef = useRef(false);
 
-  const loading = settingsLoading || notificationsLoading;
-
-  const storageError = settingsError || notificationsError;
-
   const disabled =
-    saving ||
-    loading ||
-    settingsSaving ||
-    notificationsSaving ||
-    Boolean(storageError);
+    saving || completed || !sessionMatches || status !== "onboarding";
 
-  // Complete registration onboarding.
+  useEffect(() => {
+    if (status === "checking") return;
+    if (!sessionMatches || (!saving && !completed && status !== "onboarding")) {
+      router.replace("/");
+    }
+  }, [status, sessionMatches, saving, completed, router]);
+
+  // Complete seller onboarding.
 
   const completeOnboarding = async (notificationsEnabled: boolean) => {
-    if (busyRef.current || disabled) {
+    if (busyRef.current || completed) return;
+
+    if (!sessionMatches || status !== "onboarding") {
+      Alert.alert("Session unavailable", "Please sign in again.");
+
+      router.replace("/");
       return;
     }
-
-    if (!name || !email) {
-      Alert.alert(
-        "Missing profile information",
-        "Please complete your registration again.",
-      );
-
-      router.dismissTo("/signup");
-
-      return;
-    }
-
-    // Preserve the existing photo only
-    // when the email belongs to the same
-    // locally saved demo profile.
-
-    const sameProfile =
-      profile.email.trim().toLowerCase() === email.toLowerCase();
-
-    const avatarUri = sameProfile ? profile.avatarUri : null;
 
     const validationErrors = validateProfileForm({
       name,
-      avatarUri,
+      avatarUri: null,
     });
 
     if (hasProfileFormErrors(validationErrors)) {
       Alert.alert(
         "Invalid profile information",
-        validationErrors.name ||
-          validationErrors.avatarUri ||
-          "Please complete your registration again.",
+        validationErrors.name || "Please enter your name again.",
       );
 
+      router.replace("/setup-name");
       return;
     }
 
     busyRef.current = true;
 
     setSaving(true);
-
     setSelectedPreference(notificationsEnabled);
 
     try {
-      // Save the profile through the
-      // shared SettingsContext.
-
-      await updateProfile({
+      const result = await completeSellerOnboarding(
         name,
-        email,
-        avatarUri,
-      });
+        notificationsEnabled,
+        expectedUserId,
+      );
 
-      // Save the notification preference
-      // through NotificationContext.
+      if (!mountedRef.current || currentUserRef.current !== expectedUserId)
+        return;
 
-      await updatePreferences({
-        enabled: notificationsEnabled,
-      });
+      if (result.userId !== expectedUserId) {
+        throw new Error("The seller session has changed.");
+      }
 
-      // Device push notifications and
-      // real authentication will be
-      // implemented in a later phase.
+      setCompleted(true);
 
-      router.dismissAll();
+      await refreshAccount();
 
-      router.replace("/home");
+      if (mountedRef.current && currentUserRef.current === expectedUserId)
+        router.replace("/");
     } catch (error) {
+      if (!mountedRef.current || currentUserRef.current !== expectedUserId)
+        return;
       Alert.alert(
-        "Something went wrong",
-        error instanceof Error
-          ? error.message
-          : "Unable to save your preferences. Please try again.",
+        "Unable to complete setup",
+        error instanceof Error ? error.message : "Please try again.",
       );
     } finally {
       busyRef.current = false;
 
-      setSaving(false);
-
-      setSelectedPreference(null);
+      if (mountedRef.current) {
+        setSaving(false);
+        setSelectedPreference(null);
+      }
     }
   };
 
-  // Enable in-app stock notifications.
+  // Enable inventory notifications.
 
   const handleAllowNotifications = () => {
     void completeOnboarding(true);
   };
 
-  // Disable in-app stock notifications.
+  // Continue without notifications.
 
   const handleSkip = () => {
     void completeOnboarding(false);
-  };
-
-  // Retry loading shared settings.
-
-  const handleRetry = async () => {
-    try {
-      if (settingsError) {
-        await retrySettings();
-      }
-
-      if (notificationsError) {
-        await retryNotifications();
-      }
-    } catch {
-      Alert.alert("Unable to load preferences", "Please try again.");
-    }
   };
 
   return (
@@ -223,8 +177,8 @@ export default function SetupNotificationsScreen() {
             <Text style={styles.title}>A heads-up before you run out</Text>
 
             <Text style={styles.subtitle}>
-              Get notified when your products are running low, so you're always
-              ready for your next sale.
+              Get in-app alerts when your products are running low, so you're
+              always ready for your next sale.
             </Text>
           </View>
 
@@ -260,30 +214,23 @@ export default function SetupNotificationsScreen() {
             </Card>
           </View>
 
-          {/* Loading error */}
+          {/* Completion message */}
 
-          {storageError ? (
-            <View style={styles.errorCard}>
-              <Text style={styles.errorTitle}>Unable to load preferences</Text>
+          {completed ? (
+            <Card>
+              <Text style={styles.notificationTitle}>Setup complete!</Text>
 
-              <Text style={styles.errorMessage}>{storageError}</Text>
-
-              <Button
-                title="Try again"
-                variant="outline"
-                disabled={saving || loading}
-                onPress={() => {
-                  void handleRetry();
-                }}
-              />
-            </View>
+              <Text style={styles.notificationDescription}>
+                Your seller profile has been saved. Verifying your account...
+              </Text>
+            </Card>
           ) : null}
 
           {/* Onboarding actions */}
 
           <View style={styles.actions}>
             <Button
-              title={loading ? "Loading preferences..." : "Allow notifications"}
+              title={completed ? "Setup complete" : "Allow notifications"}
               onPress={handleAllowNotifications}
               loading={saving && selectedPreference === true}
               disabled={disabled}
@@ -468,24 +415,5 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
     textAlign: "center",
     lineHeight: 20,
-  },
-
-  errorCard: {
-    backgroundColor: Colors.errorLight,
-    borderRadius: Radius.lg,
-    padding: Spacing.md,
-    gap: Spacing.sm,
-  },
-
-  errorTitle: {
-    fontSize: Typography.size.md,
-    fontWeight: Typography.weight.semibold,
-    color: Colors.error,
-  },
-
-  errorMessage: {
-    fontSize: Typography.size.sm,
-    color: Colors.error,
-    lineHeight: Typography.lineHeight.tight,
   },
 });
