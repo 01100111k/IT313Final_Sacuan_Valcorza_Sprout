@@ -17,7 +17,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { CheckCircle2, Circle, Lock, Mail } from "lucide-react-native";
 
 import Button from "../../components/Button";
-import GoogleIcon from "../../components/GoogleIcon";
 import Input from "../../components/Input";
 import Logo from "../../components/Logo";
 
@@ -120,13 +119,6 @@ export default function SignupScreen() {
       submitting.current = false;
       setLoading(false);
     }
-  };
-
-  const handleGoogleSignup = () => {
-    Alert.alert(
-      "Coming soon",
-      "Google authentication will be available in a future update.",
-    );
   };
 
   const handleTerms = () => {
@@ -238,22 +230,6 @@ export default function SignupScreen() {
               />
             </View>
 
-            <View style={styles.dividerContainer}>
-              <View style={styles.divider} />
-
-              <Text style={styles.dividerText}>or continue with</Text>
-
-              <View style={styles.divider} />
-            </View>
-
-            <Button
-              title="Continue with Google"
-              variant="outline"
-              icon={<GoogleIcon />}
-              onPress={handleGoogleSignup}
-              disabled={loading}
-            />
-
             <Text style={styles.termsText}>
               By creating an account, you agree to our{" "}
               <Text
@@ -361,23 +337,6 @@ const styles = StyleSheet.create({
   requirementMet: {
     color: Colors.success,
     fontWeight: Typography.weight.medium,
-  },
-
-  dividerContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.sm,
-  },
-
-  divider: {
-    flex: 1,
-    height: 1,
-    backgroundColor: Colors.border,
-  },
-
-  dividerText: {
-    fontSize: Typography.size.sm,
-    color: Colors.textMuted,
   },
 
   termsText: {

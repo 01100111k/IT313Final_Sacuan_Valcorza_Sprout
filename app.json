@@ -2,9 +2,9 @@
   "expo": {
     "name": "Sprout",
     "slug": "sprout",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/logo.png",
     "scheme": "sprout",
     "userInterfaceStyle": "light",
     "ios": {
@@ -13,12 +13,12 @@
     "android": {
       "package": "com.sprout.mobile",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundColor": "#F8F9F6"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "icon": "./assets/images/logo.png",
+      "versionCode": 2
     },
     "web": {
       "output": "server",
@@ -29,9 +29,19 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#F8F9F6",
+          "dark": {
+            "image": "./assets/images/splash-icon.png",
+            "backgroundColor": "#F8F9F6"
+          },
+          "android": {
+            "image": "./assets/images/splash-icon.png",
+            "imageWidth": 180,
+            "backgroundColor": "#F8F9F6"
+          }
         }
       ],
       "expo-sqlite",

@@ -125,7 +125,7 @@ export default function SplashScreen() {
               Your account is verified and your seller profile is ready.
             </Text>
             <Text style={styles.statusText}>
-              Dashboard access will be available after secure data integration.
+              Opening your dashboard...
             </Text>
             <Button
               title="Sign out"
@@ -136,7 +136,7 @@ export default function SplashScreen() {
         )}
       </Animated.View>
       <View style={styles.footer}>
-        <Text style={styles.version}>Version 1.0.0</Text>
+        <Text style={styles.version}>Version 1.0.1</Text>
       </View>
     </SafeAreaView>
   );

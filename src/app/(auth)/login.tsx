@@ -16,7 +16,6 @@ import { Lock, Mail } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import Button from "../../components/Button";
-import GoogleIcon from "../../components/GoogleIcon";
 import Input from "../../components/Input";
 import Logo from "../../components/Logo";
 
@@ -109,15 +108,6 @@ export default function LoginScreen() {
       busyRef.current = false;
       setLoading(false);
     }
-  };
-
-  const handleGoogleLogin = () => {
-    if (busyRef.current) return;
-
-    Alert.alert(
-      "Coming soon",
-      "Google sign-in will be connected during authentication setup.",
-    );
   };
 
   const handleForgotPassword = () => {
@@ -220,22 +210,6 @@ export default function LoginScreen() {
               />
             </View>
 
-            <View style={styles.dividerContainer}>
-              <View style={styles.divider} />
-
-              <Text style={styles.dividerText}>or continue with</Text>
-
-              <View style={styles.divider} />
-            </View>
-
-            <Button
-              title="Continue with Google"
-              variant="outline"
-              icon={<GoogleIcon />}
-              onPress={handleGoogleLogin}
-              disabled={loading}
-            />
-
             <View style={styles.signupContainer}>
               <Text style={styles.signupText}>Don't have an account?</Text>
 
@@ -315,23 +289,6 @@ const styles = StyleSheet.create({
     fontSize: Typography.size.md,
     fontWeight: Typography.weight.semibold,
     color: Colors.primary,
-  },
-
-  dividerContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.sm,
-  },
-
-  divider: {
-    flex: 1,
-    height: 1,
-    backgroundColor: Colors.border,
-  },
-
-  dividerText: {
-    fontSize: Typography.size.sm,
-    color: Colors.textMuted,
   },
 
   signupContainer: {

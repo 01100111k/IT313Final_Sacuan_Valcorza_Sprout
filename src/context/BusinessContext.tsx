@@ -12,12 +12,14 @@ import * as Crypto from "expo-crypto";
 import { Alert, AppState } from "react-native";
 
 import {
+  getCachedCloudProductImageUri,
   getCloudProductImageUri,
   isManagedProductImage,
   PRODUCT_IMAGE_URL_SECONDS,
   removeUnusedCloudProductImage,
   setCloudProductImage,
   uploadCloudProductImage,
+  warmCloudProductImageCache,
 } from "../services/productImageService";
 
 import {
@@ -646,17 +648,32 @@ function CloudAccountBusinessProvider({
   };
 
   const signedImage = async (path: string): Promise<string> => {
+    // Only use cached files after the current seller has loaded an authorized
+    // shop and product record. Never expose another shop's cache.
+    if (!mountedRef.current || !shopRef.current ||
+        !path.startsWith(shopRef.current + "/")) {
+      throw new Error("Product image belongs to an unavailable shop.");
+    }
+
+    const localUri = await getCachedCloudProductImageUri(path);
+    if (!mountedRef.current) throw new Error("Seller session has changed.");
+    if (localUri) return localUri;
+
     const cached = signedImagesRef.current.get(path);
     if (cached && cached.expiresAt > Date.now() + 10 * 60 * 1000) {
+      warmCloudProductImageCache(path, cached.uri);
       return cached.uri;
     }
 
     const uri = await getCloudProductImageUri(path);
+    if (!mountedRef.current) throw new Error("Seller session has changed.");
+
     signedImagesRef.current.set(path, {
       uri,
       expiresAt: Date.now() + PRODUCT_IMAGE_URL_SECONDS * 1000,
     });
 
+    warmCloudProductImageCache(path, uri);
     return uri;
   };
 
@@ -958,13 +975,16 @@ function CloudAccountBusinessProvider({
     };
   }, [userId, imageKey, checkoutKey]);
 
-  // Renew temporary private image URLs during long app sessions and on resume.
+  // Recover missing thumbnails promptly, switch to available cached photos,
+  // and renew authorized private URLs before they expire.
   useEffect(() => {
     let active = true;
 
     const refreshImages = async () => {
       if (!active || !mountedRef.current || !readyRef.current ||
-          processingRef.current || refreshingImagesRef.current) return;
+          processingRef.current || refreshingImagesRef.current ||
+          AppState.currentState === "background" ||
+          AppState.currentState === "inactive") return;
 
       refreshingImagesRef.current = true;
 
@@ -995,12 +1015,16 @@ function CloudAccountBusinessProvider({
           }
 
           if (updates.size) {
-            publish({
-              ...dataRef.current,
-              products: dataRef.current.products.map((product) =>
-                updates.has(product.id) ? { ...product, imageUri: updates.get(product.id)! } : product,
-              ),
+            let changed = false;
+            const products = dataRef.current.products.map((product) => {
+              const uri = updates.get(product.id);
+              if (!uri || uri === product.imageUri) return product;
+              changed = true;
+              return { ...product, imageUri: uri };
             });
+
+            // Do not churn inventory state when no image has changed.
+            if (changed) publish({ ...dataRef.current, products });
           }
         }
       } finally {
@@ -1008,7 +1032,7 @@ function CloudAccountBusinessProvider({
       }
     };
 
-    const interval = setInterval(() => void refreshImages(), 45 * 60 * 1000);
+    const interval = setInterval(() => void refreshImages(), 15 * 1000);
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") void refreshImages();
     });

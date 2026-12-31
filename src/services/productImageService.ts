@@ -198,15 +198,117 @@ export async function setCloudProductImage(
   return row;
 }
 
-export async function getCloudProductImageUri(path: string): Promise<string> {
-  const { data, error } = await supabase.storage.from(BUCKET)
-    .createSignedUrl(path, PRODUCT_IMAGE_URL_SECONDS);
+// Cloud objects use immutable, shop-scoped names. Cache only paths generated
+// by Sprout, never arbitrary paths or external URLs.
+const cloudImageDownloads = new Map<string, Promise<void>>();
+const nextCacheAttemptAt = new Map<string, number>();
 
-  if (error || !data?.signedUrl) {
-    throw new Error(error?.message ?? "Unable to load the product image.");
+function cachedImageLocation(path: string): { folder: string; uri: string } | null {
+  const root = FileSystem.cacheDirectory;
+  if (!root) return null;
+
+  const uuid = "[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}";
+  const pattern = new RegExp(
+    "^(" + uuid + ")/(" + uuid + ")/(" + uuid + ")[.](jpg|png|webp)$",
+  );
+  const match = pattern.exec(path);
+  if (!match) return null;
+
+  const folder = root + "sprout-cloud-images-v1/" + match[1] + "/" + match[2] + "/";
+  return { folder, uri: folder + match[3] + "." + match[4] };
+}
+
+export async function getCachedCloudProductImageUri(
+  path: string,
+): Promise<string | null> {
+  const location = cachedImageLocation(path);
+  if (!location) return null;
+
+  try {
+    const info = await FileSystem.getInfoAsync(location.uri);
+    if (!info.exists || info.isDirectory || !info.size || info.size > MAX_IMAGE_BYTES) {
+      return null;
+    }
+    return location.uri;
+  } catch {
+    return null;
+  }
+}
+
+// Download in the background, so slow photos never hold up inventory or
+// checkout. The device cache is private, disposable, and separated by shop.
+export function warmCloudProductImageCache(path: string, signedUrl: string): void {
+  const location = cachedImageLocation(path);
+  if (!location || cloudImageDownloads.has(path) ||
+      (nextCacheAttemptAt.get(path) ?? 0) > Date.now()) return;
+
+  // Avoid repeated downloads when the network or device cache is unavailable.
+  nextCacheAttemptAt.set(path, Date.now() + 60_000);
+  const operation = (async () => {
+    if (await getCachedCloudProductImageUri(path)) return;
+
+    const temporary = location.folder + "download-" + Crypto.randomUUID() + ".tmp";
+
+    try {
+      await FileSystem.makeDirectoryAsync(location.folder, { intermediates: true });
+
+      const result = await FileSystem.downloadAsync(signedUrl, temporary);
+      if (result.status < 200 || result.status >= 300) return;
+
+      const info = await FileSystem.getInfoAsync(temporary);
+      if (!info.exists || info.isDirectory || !info.size || info.size > MAX_IMAGE_BYTES) {
+        return;
+      }
+
+      // Validate that the download is an actual supported image before placing
+      // it at the final cache path. A failed download must never poison the cache.
+      const header = await FileSystem.readAsStringAsync(temporary, {
+        encoding: FileSystem.EncodingType.Base64,
+        position: 0,
+        length: Math.min(info.size, 16),
+      });
+      getImageFormat(decodeImageBase64(header));
+
+      await FileSystem.moveAsync({ from: temporary, to: location.uri });
+      nextCacheAttemptAt.delete(path);
+    } catch {
+      // Continue displaying the authorized remote URI if caching is unavailable.
+    } finally {
+      await FileSystem.deleteAsync(temporary, { idempotent: true }).catch(() => undefined);
+    }
+  })().catch(() => undefined);
+
+  cloudImageDownloads.set(path, operation);
+  void operation.finally(() => {
+    if (cloudImageDownloads.get(path) === operation) cloudImageDownloads.delete(path);
+  });
+}
+
+// Retry transient signing failures. Never make the bucket public or save a
+// signed URL in AsyncStorage.
+export async function getCloudProductImageUri(path: string): Promise<string> {
+  let lastError: unknown;
+
+  for (const delay of [0, 350, 1000]) {
+    if (delay) await new Promise<void>((resolve) => setTimeout(resolve, delay));
+
+    try {
+      const { data, error } = await supabase.storage.from(BUCKET)
+        .createSignedUrl(path, PRODUCT_IMAGE_URL_SECONDS);
+
+      if (error || !data?.signedUrl) {
+        throw new Error(error?.message ?? "Unable to load the product image.");
+      }
+
+      return data.signedUrl;
+    } catch (error) {
+      lastError = error;
+    }
   }
 
-  return data.signedUrl;
+  throw lastError instanceof Error
+    ? lastError
+    : new Error("Unable to load the product image.");
 }
 
 // Call only after the database confirms that the old image is unlinked.
@@ -215,5 +317,14 @@ export async function removeUnusedCloudProductImage(path: string): Promise<void>
 
   if (error) {
     console.warn("Unable to remove an unused product image.");
+  }
+
+  const location = cachedImageLocation(path);
+  nextCacheAttemptAt.delete(path);
+  if (location) {
+    // Do not delay a completed product update while a former photo downloads.
+    void Promise.resolve(cloudImageDownloads.get(path))
+      .then(() => FileSystem.deleteAsync(location.uri, { idempotent: true }))
+      .catch(() => undefined);
   }
 }
