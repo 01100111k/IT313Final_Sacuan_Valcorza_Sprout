@@ -44,10 +44,13 @@ import {
     validateProfileForm,
 } from "@/utils/settingsValidation";
 
+import { showPermissionAlert } from "@/utils/permissionAlert";
+
 import {
     cleanupPreviousProfileImage,
     discardProfileImage,
     pickProfileImage,
+    takeProfilePhoto,
 } from "@/services/profileImageService";
 
 // Modal properties.
@@ -149,9 +152,9 @@ export default function EditProfileModal({
     setSubmitError(null);
   };
 
-  // Select a new profile photo.
+  // Take or choose a new profile photo.
 
-  const handlePickImage = async () => {
+  const handlePickImage = async (getImage: () => Promise<string | null>) => {
     if (busyRef.current) {
       return;
     }
@@ -163,10 +166,10 @@ export default function EditProfileModal({
     setSubmitError(null);
 
     try {
-      const selectedUri = await pickProfileImage();
+      const selectedUri = await getImage();
 
       // Keep the current photo if the
-      // gallery selection was cancelled.
+      // seller cancelled.
 
       if (!selectedUri) {
         return;
@@ -196,10 +199,7 @@ export default function EditProfileModal({
         console.warn("Unable to clean up draft photo:", error);
       });
     } catch (error) {
-      Alert.alert(
-        "Unable to select photo",
-        error instanceof Error ? error.message : "Please try again.",
-      );
+      showPermissionAlert("Unable to select photo", error);
     } finally {
       busyRef.current = false;
 
@@ -448,7 +448,7 @@ export default function EditProfileModal({
               <View style={styles.avatarSection}>
                 <Pressable
                   onPress={() => {
-                    void handlePickImage();
+                    void handlePickImage(pickProfileImage);
                   }}
                   disabled={busy}
                   accessibilityRole="button"
@@ -482,18 +482,29 @@ export default function EditProfileModal({
                   </View>
                 </Pressable>
 
-                <Pressable
-                  disabled={busy}
-                  onPress={() => {
-                    void handlePickImage();
-                  }}
-                  accessibilityRole="button"
-                  style={styles.photoAction}
-                >
-                  <Text style={styles.changePhoto}>
-                    {pickingImage ? "Please wait..." : "Change photo"}
-                  </Text>
-                </Pressable>
+                <View style={styles.photoActions}>
+                  <Pressable
+                    disabled={busy}
+                    onPress={() => {
+                      void handlePickImage(takeProfilePhoto);
+                    }}
+                    accessibilityRole="button"
+                    style={[styles.photoAction, busy && styles.disabled]}
+                  >
+                    <Text style={styles.changePhoto}>Take photo</Text>
+                  </Pressable>
+
+                  <Pressable
+                    disabled={busy}
+                    onPress={() => {
+                      void handlePickImage(pickProfileImage);
+                    }}
+                    accessibilityRole="button"
+                    style={[styles.photoAction, busy && styles.disabled]}
+                  >
+                    <Text style={styles.changePhoto}>Choose photo</Text>
+                  </Pressable>
+                </View>
 
                 <Text style={styles.photoHint}>Optional profile photo</Text>
 
@@ -737,6 +748,14 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primary,
 
     alignItems: "center",
+
+    justifyContent: "center",
+  },
+
+  photoActions: {
+    flexDirection: "row",
+
+    flexWrap: "wrap",
 
     justifyContent: "center",
   },

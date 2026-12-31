@@ -14,6 +14,7 @@ import {
 import {
   Bell,
   Camera,
+  Images,
   Save,
   Trash2,
   TrendingUp,
@@ -31,6 +32,7 @@ import { Typography } from "@/constants/typography";
 import { ProductCategory } from "@/types/product";
 
 import { formatCurrency } from "@/utils/formatCurrency";
+import { showPermissionAlert } from "@/utils/permissionAlert";
 
 import {
   ProductFormErrors,
@@ -46,6 +48,7 @@ import {
 import {
   deleteProductImage,
   pickProductImage,
+  takeProductPhoto,
 } from "@/services/productImageService";
 
 import type { NewProductInput } from "@/context/BusinessContext";
@@ -120,9 +123,9 @@ export default function ProductForm({
     setFormError(null);
   }
 
-  // Select a product image.
+  // Take or choose a product image.
 
-  const handlePickImage = async () => {
+  const handlePickImage = async (getImage: () => Promise<string | null>) => {
     if (busyRef.current) return;
 
     Keyboard.dismiss();
@@ -131,7 +134,7 @@ export default function ProductForm({
     setPickingImage(true);
 
     try {
-      const imageUri = await pickProductImage();
+      const imageUri = await getImage();
 
       if (!imageUri) return;
 
@@ -147,10 +150,7 @@ export default function ProductForm({
         await deleteProductImage(previousDraft);
       }
     } catch (error) {
-      Alert.alert(
-        "Unable to select photo",
-        error instanceof Error ? error.message : "Please try another image.",
-      );
+      showPermissionAlert("Unable to select photo", error);
     } finally {
       busyRef.current = false;
       setPickingImage(false);
@@ -309,33 +309,47 @@ export default function ProductForm({
           size={100}
         />
 
-        <Pressable
-          onPress={handlePickImage}
-          disabled={busy}
-          accessibilityRole="button"
-          accessibilityLabel={
-            values.imageUri ? "Change product photo" : "Add product photo"
-          }
-          style={({ pressed }) => [
-            styles.photoButton,
-            pressed && styles.pressed,
-            busy && styles.disabled,
-          ]}
-        >
-          {pickingImage ? (
-            <ActivityIndicator size="small" color={Colors.primary} />
-          ) : (
+        <View style={styles.photoButtons}>
+          <Pressable
+            onPress={() => {
+              void handlePickImage(takeProductPhoto);
+            }}
+            disabled={busy}
+            accessibilityRole="button"
+            accessibilityLabel="Take product photo"
+            style={({ pressed }) => [
+              styles.photoButton,
+              pressed && styles.pressed,
+              busy && styles.disabled,
+            ]}
+          >
             <Camera size={18} color={Colors.primary} />
-          )}
 
-          <Text style={styles.photoButtonText}>
-            {pickingImage
-              ? "Processing photo..."
-              : values.imageUri
-                ? "Change product photo"
-                : "Add product photo"}
-          </Text>
-        </Pressable>
+            <Text style={styles.photoButtonText}>Take photo</Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => {
+              void handlePickImage(pickProductImage);
+            }}
+            disabled={busy}
+            accessibilityRole="button"
+            accessibilityLabel="Choose product photo from gallery"
+            style={({ pressed }) => [
+              styles.photoButton,
+              pressed && styles.pressed,
+              busy && styles.disabled,
+            ]}
+          >
+            <Images size={18} color={Colors.primary} />
+
+            <Text style={styles.photoButtonText}>Choose photo</Text>
+          </Pressable>
+        </View>
+
+        {pickingImage ? (
+          <ActivityIndicator size="small" color={Colors.primary} />
+        ) : null}
 
         {values.imageUri && (
           <Pressable
@@ -603,6 +617,13 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     borderRadius: Radius.xl,
     padding: Spacing.xl,
+    gap: Spacing.sm,
+  },
+
+  photoButtons: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
     gap: Spacing.sm,
   },
 

@@ -3,6 +3,7 @@ import * as ImagePicker from "expo-image-picker";
 import * as Crypto from "expo-crypto";
 
 import { supabase } from "@/lib/supabase";
+import { takePhoto } from "@/services/cameraService";
 import type { Database } from "@/types/database.types";
 
 type ImageProductRow = Database["public"]["Tables"]["products"]["Row"];
@@ -30,15 +31,27 @@ export function isManagedProductImage(uri: string | null | undefined): uri is st
   );
 }
 
-export async function pickProductImage(): Promise<string | null> {
-  const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ["images"],
-    allowsEditing: true,
-    aspect: [1, 1],
-    quality: 0.7,
-    base64: true,
-  });
+const PHOTO_OPTIONS: ImagePicker.ImagePickerOptions = {
+  mediaTypes: ["images"],
+  allowsEditing: true,
+  aspect: [1, 1],
+  quality: 0.7,
+  base64: true,
+};
 
+export async function pickProductImage(): Promise<string | null> {
+  return savePickedImage(
+    await ImagePicker.launchImageLibraryAsync(PHOTO_OPTIONS),
+  );
+}
+
+export async function takeProductPhoto(): Promise<string | null> {
+  return savePickedImage(await takePhoto(PHOTO_OPTIONS));
+}
+
+async function savePickedImage(
+  result: ImagePicker.ImagePickerResult,
+): Promise<string | null> {
   if (result.canceled) return null;
 
   const asset = result.assets[0];

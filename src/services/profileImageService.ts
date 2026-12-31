@@ -2,6 +2,8 @@ import * as ImagePicker from "expo-image-picker";
 
 import * as FileSystem from "expo-file-system/legacy";
 
+import { takePhoto } from "@/services/cameraService";
+
 // Profile image storage configuration.
 
 const PROFILE_IMAGE_FOLDER = "profile-images";
@@ -148,33 +150,33 @@ export async function saveProfileImage(
   }
 }
 
-// Open the device image gallery.
+const PHOTO_OPTIONS: ImagePicker.ImagePickerOptions = {
+  mediaTypes: ["images"],
+
+  allowsEditing: true,
+
+  aspect: [1, 1],
+
+  quality: 0.8,
+};
+
+// Open the device image gallery. The phone's photo picker needs no permission.
 
 export async function pickProfileImage(): Promise<string | null> {
-  // Request gallery permission.
+  return savePickedImage(
+    await ImagePicker.launchImageLibraryAsync(PHOTO_OPTIONS),
+  );
+}
 
-  const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+// Take a new profile photo with the camera.
 
-  if (!permission.granted) {
-    throw new Error(
-      "Photo library access is required to select a profile photo.",
-    );
-  }
+export async function takeProfilePhoto(): Promise<string | null> {
+  return savePickedImage(await takePhoto(PHOTO_OPTIONS));
+}
 
-  // Open the image picker.
-
-  const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ["images"],
-
-    allowsEditing: true,
-
-    aspect: [1, 1],
-
-    quality: 0.8,
-
-    allowsMultipleSelection: false,
-  });
-
+async function savePickedImage(
+  result: ImagePicker.ImagePickerResult,
+): Promise<string | null> {
   // Return null if the user cancels.
 
   if (result.canceled) {
