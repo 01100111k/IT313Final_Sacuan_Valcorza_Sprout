@@ -16,10 +16,11 @@ import {
   ArrowRight,
   Download,
   Receipt,
-  TriangleAlert,
 } from "lucide-react-native";
 
 import Button from "@/components/Button";
+
+import ErrorView from "@/components/ErrorView";
 
 import ReportPeriodSelector from "@/components/ReportPeriodSelector";
 
@@ -83,6 +84,7 @@ export default function ReportsScreen() {
   const {
     loading,
     storageError,
+    reload,
     period,
     dateRange,
     report,
@@ -176,13 +178,11 @@ export default function ReportsScreen() {
   if (storageError) {
     return (
       <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-        <View style={styles.center}>
-          <TriangleAlert size={40} color={Colors.error} />
-
-          <Text style={styles.errorTitle}>Unable to load reports</Text>
-
-          <Text style={styles.errorText}>{storageError}</Text>
-        </View>
+        <ErrorView
+          title="Unable to load reports"
+          message={storageError}
+          onRetry={reload}
+        />
       </SafeAreaView>
     );
   }
@@ -445,19 +445,6 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
     textAlign: "center",
     lineHeight: Typography.lineHeight.tight,
-  },
-
-  errorTitle: {
-    fontSize: Typography.size.lg,
-    fontWeight: Typography.weight.bold,
-    color: Colors.darkGreen,
-    textAlign: "center",
-  },
-
-  errorText: {
-    fontSize: Typography.size.md,
-    color: Colors.error,
-    textAlign: "center",
   },
 
   footer: {

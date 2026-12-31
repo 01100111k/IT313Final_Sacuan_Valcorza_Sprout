@@ -29,6 +29,7 @@ import useNotifications from "@/hooks/useNotifications";
 
 import Button from "@/components/Button";
 import Card from "@/components/Card";
+import ErrorView from "@/components/ErrorView";
 import ProductAvatar from "@/components/ProductAvatar";
 import ProfileAvatar from "@/components/ProfileAvatar";
 
@@ -62,7 +63,7 @@ export default function HomeScreen() {
   const [failedAvatarUri, setFailedAvatarUri] = useState<string | null>(null);
   const avatarUri = profile?.avatarUri;
 
-  const { products, sales, loading, storageError } = useBusiness();
+  const { products, sales, loading, storageError, reload } = useBusiness();
 
   const { unreadCount, loading: notificationsLoading } = useNotifications();
 
@@ -128,11 +129,11 @@ export default function HomeScreen() {
   if (storageError) {
     return (
       <SafeAreaView style={styles.container}>
-        <View style={styles.loadingState}>
-          <Text style={styles.sectionTitle}>Unable to load dashboard</Text>
-
-          <Text style={styles.emptyDescription}>{storageError}</Text>
-        </View>
+        <ErrorView
+          title="Unable to load dashboard"
+          message={storageError}
+          onRetry={reload}
+        />
       </SafeAreaView>
     );
   }

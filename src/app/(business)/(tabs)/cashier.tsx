@@ -19,6 +19,8 @@ import { PackageSearch, Search, X } from "lucide-react-native";
 
 import CashierProductCard from "@/components/CashierProductCard";
 
+import ErrorView from "@/components/ErrorView";
+
 import CartButton from "@/components/CartButton";
 
 import CartModal from "@/components/CartModal";
@@ -46,7 +48,7 @@ import { Typography } from "@/constants/typography";
 export default function CashierScreen() {
   const { width, fontScale } = useWindowDimensions();
 
-  const { products, loading, storageError, completeSale } = useBusiness();
+  const { products, loading, storageError, reload, completeSale } = useBusiness();
 
   // Each selector reads one value from the filter store.
 
@@ -291,11 +293,11 @@ export default function CashierScreen() {
   if (storageError) {
     return (
       <SafeAreaView style={styles.container}>
-        <View style={styles.loadingState}>
-          <Text style={styles.emptyTitle}>Unable to load products</Text>
-
-          <Text style={styles.emptyDescription}>{storageError}</Text>
-        </View>
+        <ErrorView
+          title="Unable to load products"
+          message={storageError}
+          onRetry={reload}
+        />
       </SafeAreaView>
     );
   }

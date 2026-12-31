@@ -44,7 +44,7 @@ export function useReports(options: UseReportsOptions = {}) {
 
   // Retrieve actual business data.
 
-  const { products, sales, loading, storageError } = useBusiness();
+  const { products, sales, loading, storageError, reload } = useBusiness();
 
   // Selected reporting period.
 
@@ -315,6 +315,7 @@ export function useReports(options: UseReportsOptions = {}) {
 
     loading,
     storageError,
+    reload,
     hasSales,
     hasProducts,
 

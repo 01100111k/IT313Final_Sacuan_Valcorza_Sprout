@@ -28,6 +28,7 @@ import {
 
 import Button from "@/components/Button";
 import DeleteProductModal from "@/components/DeleteProductModal";
+import ErrorView from "@/components/ErrorView";
 import ProductActionsModal from "@/components/ProductActionsModal";
 import ProductFormModal from "@/components/ProductFormModal";
 import ProductListCard from "@/components/ProductListCard";
@@ -71,6 +72,7 @@ export default function ProductsScreen() {
     products,
     loading,
     storageError,
+    reload,
     addProduct,
     updateProduct,
     restockProduct,
@@ -315,13 +317,11 @@ export default function ProductsScreen() {
   if (storageError) {
     return (
       <SafeAreaView style={styles.container}>
-        <View style={styles.loadingState}>
-          <TriangleAlert size={40} color={Colors.error} />
-
-          <Text style={styles.emptyTitle}>Unable to load products</Text>
-
-          <Text style={styles.emptyDescription}>{storageError}</Text>
-        </View>
+        <ErrorView
+          title="Unable to load products"
+          message={storageError}
+          onRetry={reload}
+        />
       </SafeAreaView>
     );
   }
