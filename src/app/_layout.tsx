@@ -3,6 +3,8 @@ import * as SproutSplashScreen from "expo-splash-screen";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 
+import { QueryClientProvider } from "@tanstack/react-query";
+
 import { useEffect, useState } from "react";
 
 import { Platform, StyleSheet, View } from "react-native";
@@ -11,10 +13,13 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AuthProvider, useAuthContext } from "@/context/AuthContext";
 
+import { useClearFiltersOnSignOut } from "@/hooks/useClearFiltersOnSignOut";
+
 import Logo from "@/components/Logo";
 
 import { Colors } from "@/constants/colors";
 
+import { queryClient } from "@/lib/queryClient";
 import { initializeAuthLifecycle } from "@/lib/supabase";
 
 const BUSINESS_ACCESS_ENABLED = true;
@@ -23,6 +28,8 @@ const BUSINESS_ACCESS_ENABLED = true;
 
 function AppNavigator() {
   const { canAccessBusiness, userId } = useAuthContext();
+
+  useClearFiltersOnSignOut();
 
   const businessAccess =
     BUSINESS_ACCESS_ENABLED && canAccessBusiness && Boolean(userId);
@@ -107,25 +114,27 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <AuthProvider>
-        <View style={styles.root}>
-          <AppNavigator />
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <View style={styles.root}>
+            <AppNavigator />
 
-          {showLaunch && (
-            <View
-              style={styles.launchScreen}
-              onLayout={() => setLaunchLaidOut(true)}
-              accessibilityViewIsModal
-            >
-              <Logo
-                size="large"
-                showTagline
-                tagline="Grow your small business."
-              />
-            </View>
-          )}
-        </View>
-      </AuthProvider>
+            {showLaunch && (
+              <View
+                style={styles.launchScreen}
+                onLayout={() => setLaunchLaidOut(true)}
+                accessibilityViewIsModal
+              >
+                <Logo
+                  size="large"
+                  showTagline
+                  tagline="Grow your small business."
+                />
+              </View>
+            )}
+          </View>
+        </AuthProvider>
+      </QueryClientProvider>
     </SafeAreaProvider>
   );
 }
