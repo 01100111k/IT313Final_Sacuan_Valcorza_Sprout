@@ -1,10 +1,55 @@
-import { supabase } from "../lib/supabase";
+import { supabase } from "@/lib/supabase";
 
 import {
   hasProfileFormErrors,
   normalizeProfileName,
   validateProfileForm,
-} from "../utils/settingsValidation";
+} from "@/utils/settingsValidation";
+
+export type OnboardingAccount = {
+  userId: string;
+  email: string;
+  onboardingCompleted: boolean;
+};
+
+// An error whose message is safe to show to the seller.
+
+export class OnboardingAccountError extends Error {}
+
+// Load the signed-in seller who is setting up a profile.
+
+export async function getOnboardingAccount(): Promise<OnboardingAccount> {
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+
+  if (error || !user) {
+    throw new OnboardingAccountError(
+      "Unable to verify your session. Please retry or sign in again.",
+    );
+  }
+
+  if (!user.email_confirmed_at || !user.email) {
+    throw new OnboardingAccountError("Please verify your email first.");
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("name, onboarding_completed")
+    .eq("id", user.id)
+    .single();
+
+  if (profileError || !profile) {
+    throw new OnboardingAccountError("Unable to load your seller profile.");
+  }
+
+  return {
+    userId: user.id,
+    email: user.email,
+    onboardingCompleted: profile.onboarding_completed,
+  };
+}
 
 export async function completeSellerOnboarding(
   name: string,

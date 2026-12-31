@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -13,94 +13,42 @@ import { useRouter } from "expo-router";
 import { ArrowRight, UserRound } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import Button from "../../components/Button";
-import Card from "../../components/Card";
-import Input from "../../components/Input";
-import OnboardingProgress from "../../components/OnboardingProgress";
-import ProfileAvatar from "../../components/ProfileAvatar";
+import Button from "@/components/Button";
+import Card from "@/components/Card";
+import Input from "@/components/Input";
+import OnboardingProgress from "@/components/OnboardingProgress";
+import ProfileAvatar from "@/components/ProfileAvatar";
 
-import { useAuthContext } from "../../context/AuthContext";
-import { supabase } from "../../lib/supabase";
+import { useAuthContext } from "@/context/AuthContext";
+import { useOnboardingAccount } from "@/hooks/useOnboardingAccount";
 
-import { Colors } from "../../constants/colors";
-import { Radius, Spacing } from "../../constants/spacing";
-import { Typography } from "../../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
 export default function SetupNameScreen() {
   const router = useRouter();
   const { userId } = useAuthContext();
-  const [verifiedUserId, setVerifiedUserId] = useState<string | null>(null);
+  const { account, loading, error: sessionError, reload } =
+    useOnboardingAccount();
 
   const [name, setName] = useState("");
   const [nameError, setNameError] = useState("");
-  const [sessionError, setSessionError] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [email, setEmail] = useState("");
 
-  const busyRef = useRef(false);
+  const onboardingCompleted = account?.onboardingCompleted ?? false;
+
+  // Only a seller who still needs onboarding can continue.
+
+  const verifiedUserId =
+    account && !account.onboardingCompleted ? account.userId : null;
 
   const cleanName = name.trim().replace(/\s+/g, " ");
 
-  const checkSession = async () => {
-    if (busyRef.current) return;
-
-    busyRef.current = true;
-
-    setLoading(true);
-    setSessionError("");
-    setEmail("");
-    setVerifiedUserId(null);
-    setName("");
-
-    try {
-      const {
-        data: { user },
-        error,
-      } = await supabase.auth.getUser();
-
-      if (error || !user) {
-        setSessionError(
-          "Unable to verify your session. Please retry or sign in again.",
-        );
-        return;
-      }
-
-      if (!user.email_confirmed_at || !user.email) {
-        setSessionError("Please verify your email first.");
-        return;
-      }
-
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("name, onboarding_completed")
-        .eq("id", user.id)
-        .single();
-
-      if (profileError || !profile) {
-        setSessionError("Unable to load your seller profile.");
-        return;
-      }
-
-      if (profile.onboarding_completed) {
-        router.replace("/");
-        return;
-      }
-
-      setVerifiedUserId(user.id);
-      setEmail(user.email);
-    } catch {
-      setSessionError(
-        "Unable to connect. Please check your internet connection.",
-      );
-    } finally {
-      busyRef.current = false;
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    void checkSession();
-  }, []);
+    if (onboardingCompleted) {
+      router.replace("/");
+    }
+  }, [onboardingCompleted, router]);
 
   useEffect(() => {
     if (verifiedUserId && userId !== verifiedUserId) {
@@ -113,7 +61,6 @@ export default function SetupNameScreen() {
     if (
       loading ||
       sessionError ||
-      !email ||
       !verifiedUserId ||
       userId !== verifiedUserId
     )
@@ -191,7 +138,8 @@ export default function SetupNameScreen() {
                   title="Try again"
                   variant="outline"
                   onPress={() => {
-                    void checkSession();
+                    setName("");
+                    void reload();
                   }}
                   disabled={loading}
                 />
@@ -250,7 +198,6 @@ export default function SetupNameScreen() {
               disabled={
                 loading ||
                 Boolean(sessionError) ||
-                !email ||
                 !verifiedUserId ||
                 userId !== verifiedUserId
               }
