@@ -1,8 +1,8 @@
 import { StyleSheet, Text, View } from "react-native";
 
-import { Colors } from "../constants/colors";
-import { Radius, Spacing } from "../constants/spacing";
-import { Typography } from "../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
 type OnboardingProgressProps = {
   step: 1 | 2 | 3;

@@ -14,15 +14,15 @@ import {
 
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
-import ProductForm from "./ProductForm";
+import ProductForm from "@/components/ProductForm";
 
-import { Colors } from "../constants/colors";
-import { Spacing } from "../constants/spacing";
-import { Typography } from "../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
-import type { NewProductInput } from "../context/BusinessContext";
+import type { NewProductInput } from "@/context/BusinessContext";
 
-import type { ProductFormValues } from "../utils/productValidation";
+import type { ProductFormValues } from "@/utils/productValidation";
 
 type ProductFormModalProps = {
   visible: boolean;

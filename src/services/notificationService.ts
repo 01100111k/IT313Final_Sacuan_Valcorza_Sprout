@@ -1,19 +1,19 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import { supabase } from "../lib/supabase";
-import type { Database } from "../types/database.types";
+import { supabase } from "@/lib/supabase";
+import type { Database } from "@/types/database.types";
 import type {
   AppNotification,
   NotificationPreferences,
   NotificationType,
-} from "../types/notification";
-import { DEFAULT_NOTIFICATION_PREFERENCES } from "../types/notification";
-import type { ProductCategory } from "../types/product";
-import { getAccountStorageKey } from "../utils/accountStorage";
+} from "@/types/notification";
+import { DEFAULT_NOTIFICATION_PREFERENCES } from "@/types/notification";
+import type { ProductCategory } from "@/types/product";
+import { getAccountStorageKey } from "@/utils/accountStorage";
 import {
   getNotificationPriority,
   getNotificationTitle,
-} from "../utils/notificationUtils";
+} from "@/utils/notificationUtils";
 
 const STORAGE_VERSION = 1;
 const PAGE_SIZE = 500;

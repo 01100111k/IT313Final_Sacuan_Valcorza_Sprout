@@ -1,6 +1,6 @@
 ﻿import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import { useAuthContext } from "../../../context/AuthContext";
+import { useAuthContext } from "@/context/AuthContext";
 
 import {
   ActivityIndicator,
@@ -31,41 +31,41 @@ import {
   Wallet,
 } from "lucide-react-native";
 
-import Button from "../../../components/Button";
+import Button from "@/components/Button";
 
-import ProfileAvatar from "../../../components/ProfileAvatar";
+import ProfileAvatar from "@/components/ProfileAvatar";
 
-import SettingsRow from "../../../components/SettingsRow";
+import SettingsRow from "@/components/SettingsRow";
 
-import SettingsSection from "../../../components/SettingsSection";
+import SettingsSection from "@/components/SettingsSection";
 
-import SettingsToggle from "../../../components/SettingsToggle";
+import SettingsToggle from "@/components/SettingsToggle";
 
-import EditProfileModal from "../../../components/EditProfileModal";
-import EditShopDetailsModal from "../../../components/EditShopDetailsModal";
-import LowStockThresholdModal from "../../../components/LowStockThresholdModal";
-import ReceiptSettingsModal from "../../../components/ReceiptSettingsModal";
+import EditProfileModal from "@/components/EditProfileModal";
+import EditShopDetailsModal from "@/components/EditShopDetailsModal";
+import LowStockThresholdModal from "@/components/LowStockThresholdModal";
+import ReceiptSettingsModal from "@/components/ReceiptSettingsModal";
 import SettingsInfoModal, {
   type SettingsInfoType,
-} from "../../../components/SettingsInfoModal";
-import type { NotificationPreferences } from "../../../types/notification";
+} from "@/components/SettingsInfoModal";
+import type { NotificationPreferences } from "@/types/notification";
 
-import { useSettings } from "../../../hooks/useSettings";
+import { useSettings } from "@/hooks/useSettings";
 
-import { useNotifications } from "../../../hooks/useNotifications";
+import { useNotifications } from "@/hooks/useNotifications";
 
 import type {
   BusinessSettingsUpdate,
   ProfileUpdate,
   ReceiptSettingsUpdate,
   ShopDetailsUpdate,
-} from "../../../types/settings";
+} from "@/types/settings";
 
-import { Colors } from "../../../constants/colors";
+import { Colors } from "@/constants/colors";
 
-import { Typography } from "../../../constants/typography";
+import { Typography } from "@/constants/typography";
 
-import { Radius, Spacing } from "../../../constants/spacing";
+import { Radius, Spacing } from "@/constants/spacing";
 
 // Settings screen.
 

@@ -15,15 +15,15 @@ import type {
   ProfileUpdate,
   ReceiptSettingsUpdate,
   ShopDetailsUpdate,
-} from "../types/settings";
+} from "@/types/settings";
 
 import {
   createDefaultSettings,
   loadSellerSettings,
   saveSellerSettings,
-} from "../services/settingsService";
+} from "@/services/settingsService";
 
-import { useAuth } from "../hooks/useAuth";
+import { useAuth } from "@/hooks/useAuth";
 
 type SettingsContextValue = {
   settings: AppSettings;

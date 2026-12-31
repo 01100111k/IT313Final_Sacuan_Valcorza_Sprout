@@ -10,12 +10,12 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Button from "../components/Button";
-import Logo from "../components/Logo";
-import { Colors } from "../constants/colors";
-import { Radius, Spacing } from "../constants/spacing";
-import { Typography } from "../constants/typography";
-import { useAuthContext } from "../context/AuthContext";
+import Button from "@/components/Button";
+import Logo from "@/components/Logo";
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
+import { useAuthContext } from "@/context/AuthContext";
 
 export default function SplashScreen() {
   const router = useRouter();

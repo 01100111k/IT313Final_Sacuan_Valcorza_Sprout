@@ -8,10 +8,10 @@ import {
     type ViewStyle,
 } from "react-native";
 
-import { Colors } from "../constants/colors";
-import { Radius, Sizes } from "../constants/spacing";
-import { Typography } from "../constants/typography";
-import { getInitials } from "../utils/getInitials";
+import { Colors } from "@/constants/colors";
+import { Radius, Sizes } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
+import { getInitials } from "@/utils/getInitials";
 
 type ProductAvatarProps = {
   name: string;

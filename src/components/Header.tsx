@@ -10,9 +10,9 @@ import {
     type ViewStyle,
 } from "react-native";
 
-import { Colors } from "../constants/colors";
-import { Radius, Spacing } from "../constants/spacing";
-import { Typography } from "../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
 type HeaderProps = {
   title: string;

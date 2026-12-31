@@ -9,8 +9,8 @@ import {
     ShoppingCart,
 } from "lucide-react-native";
 
-import { Colors } from "../../../constants/colors";
-import { Typography } from "../../../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Typography } from "@/constants/typography";
 
 export default function TabLayout() {
   const insets = useSafeAreaInsets();

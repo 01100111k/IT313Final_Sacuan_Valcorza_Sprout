@@ -8,13 +8,13 @@ import {
     TriangleAlert,
 } from "lucide-react-native";
 
-import ReportMetricCard from "./ReportMetricCard";
+import ReportMetricCard from "@/components/ReportMetricCard";
 
-import type { ReportInventorySummary } from "../types/report";
+import type { ReportInventorySummary } from "@/types/report";
 
-import { Colors } from "../constants/colors";
-import { Radius, Spacing } from "../constants/spacing";
-import { Typography } from "../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
 type InventoryHealthProps = {
   inventory: ReportInventorySummary;

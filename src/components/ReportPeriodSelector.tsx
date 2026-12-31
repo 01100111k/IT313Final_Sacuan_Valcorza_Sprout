@@ -6,11 +6,11 @@ import {
     View,
 } from "react-native";
 
-import type { ReportPeriod } from "../types/report";
+import type { ReportPeriod } from "@/types/report";
 
-import { Colors } from "../constants/colors";
-import { Radius, Spacing } from "../constants/spacing";
-import { Typography } from "../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
 // Component properties.
 

@@ -1,5 +1,5 @@
-import type { ProductCategory } from "./product";
-import type { Sale } from "./sale";
+import type { ProductCategory } from "@/types/product";
+import type { Sale } from "@/types/sale";
 
 // Available reporting periods.
 

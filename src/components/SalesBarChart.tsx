@@ -10,20 +10,20 @@ import {
 
 import Svg, { Line, Rect, Text as SvgText } from "react-native-svg";
 
-import type { ReportChartData, ReportChartPoint } from "../types/report";
+import type { ReportChartData, ReportChartPoint } from "@/types/report";
 
 import {
     getChartAxisValues,
     getChartBarRatio,
     getNiceChartMaximum,
     shouldShowChartLabel,
-} from "../utils/reportChart";
+} from "@/utils/reportChart";
 
-import { formatCurrency } from "../utils/formatCurrency";
+import { formatCurrency } from "@/utils/formatCurrency";
 
-import { Colors } from "../constants/colors";
-import { Radius, Spacing } from "../constants/spacing";
-import { Typography } from "../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
 type SalesBarChartProps = {
   data: ReportChartData;

@@ -1,4 +1,4 @@
-import type { Product } from "../types/product";
+import type { Product } from "@/types/product";
 
 import type {
     AppNotification,
@@ -8,9 +8,9 @@ import type {
     NotificationSummary,
     NotificationType,
     StockAlertCondition,
-} from "../types/notification";
+} from "@/types/notification";
 
-import { DEFAULT_NOTIFICATION_PREFERENCES } from "../types/notification";
+import { DEFAULT_NOTIFICATION_PREFERENCES } from "@/types/notification";
 
 // Determine the current stock condition.
 

@@ -1,6 +1,6 @@
-import type { BusinessSettingsUpdate } from "../types/settings";
+import type { BusinessSettingsUpdate } from "@/types/settings";
 
-import { DEFAULT_BUSINESS_SETTINGS } from "../types/settings";
+import { DEFAULT_BUSINESS_SETTINGS } from "@/types/settings";
 
 // Default threshold form values.
 

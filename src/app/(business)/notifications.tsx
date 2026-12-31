@@ -26,20 +26,20 @@ import {
     TriangleAlert,
 } from "lucide-react-native";
 
-import Button from "../../components/Button";
-import NotificationCard from "../../components/NotificationCard";
-import NotificationEmptyState from "../../components/NotificationEmptyState";
-import NotificationFilter from "../../components/NotificationFilter";
-import RestockModal from "../../components/RestockModal";
-import { useBusiness } from "../../context/BusinessContext";
+import Button from "@/components/Button";
+import NotificationCard from "@/components/NotificationCard";
+import NotificationEmptyState from "@/components/NotificationEmptyState";
+import NotificationFilter from "@/components/NotificationFilter";
+import RestockModal from "@/components/RestockModal";
+import { useBusiness } from "@/context/BusinessContext";
 
-import useNotifications from "../../hooks/useNotifications";
+import useNotifications from "@/hooks/useNotifications";
 
-import { Colors } from "../../constants/colors";
+import { Colors } from "@/constants/colors";
 
-import { Typography } from "../../constants/typography";
+import { Typography } from "@/constants/typography";
 
-import { Radius, Spacing } from "../../constants/spacing";
+import { Radius, Spacing } from "@/constants/spacing";
 
 // Notifications screen.
 

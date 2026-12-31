@@ -1,6 +1,6 @@
-import { supabase } from "../lib/supabase";
-import type { Database } from "../types/database.types";
-import type { Sale, SaleItem } from "../types/sale";
+import { supabase } from "@/lib/supabase";
+import type { Database } from "@/types/database.types";
+import type { Sale, SaleItem } from "@/types/sale";
 
 type SaleRow = Database["public"]["Tables"]["sales"]["Row"];
 type SaleItemRow = Database["public"]["Tables"]["sale_items"]["Row"];

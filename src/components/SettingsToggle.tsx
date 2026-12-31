@@ -7,9 +7,9 @@ import {
     type ViewStyle,
 } from "react-native";
 
-import SettingsRow from "./SettingsRow";
+import SettingsRow from "@/components/SettingsRow";
 
-import { Colors } from "../constants/colors";
+import { Colors } from "@/constants/colors";
 
 // Settings toggle properties.
 

@@ -26,47 +26,43 @@ import {
   X,
 } from "lucide-react-native";
 
-import Button from "../../../components/Button";
-import DeleteProductModal from "../../../components/DeleteProductModal";
-import ProductActionsModal from "../../../components/ProductActionsModal";
-import ProductFormModal from "../../../components/ProductFormModal";
-import ProductListCard from "../../../components/ProductListCard";
-import RestockModal from "../../../components/RestockModal";
+import Button from "@/components/Button";
+import DeleteProductModal from "@/components/DeleteProductModal";
+import ProductActionsModal from "@/components/ProductActionsModal";
+import ProductFormModal from "@/components/ProductFormModal";
+import ProductListCard from "@/components/ProductListCard";
+import RestockModal from "@/components/RestockModal";
 
 import {
   useBusiness,
   type NewProductInput,
-} from "../../../context/BusinessContext";
+} from "@/context/BusinessContext";
 
-import { Product, ProductCategory } from "../../../types/product";
+import { useProductFilterStore } from "@/store/useProductFilterStore";
 
-import useSettings from "../../../hooks/useSettings";
+import {
+  CATEGORY_FILTERS,
+  filterProducts,
+  STOCK_FILTERS,
+  type StockFilter,
+} from "@/utils/filterProducts";
+
+import { Product } from "@/types/product";
+
+import useSettings from "@/hooks/useSettings";
 import {
   initialProductFormValues,
   toProductFormValues,
   type ProductFormValues,
-} from "../../../utils/productValidation";
+} from "@/utils/productValidation";
 
-import { deleteProductImage } from "../../../services/productImageService";
+import { deleteProductImage } from "@/services/productImageService";
 
-import { Colors } from "../../../constants/colors";
-import { Radius, Spacing } from "../../../constants/spacing";
-import { Typography } from "../../../constants/typography";
-
-type CategoryFilter = "All" | ProductCategory;
-
-type StockFilter = "All stock" | "In stock" | "Low stock" | "Out of stock";
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
 type ActiveModal = "none" | "add" | "manage" | "edit" | "restock" | "delete";
-
-const categories: CategoryFilter[] = ["All", "Food", "Drinks", "Item"];
-
-const stockFilters: StockFilter[] = [
-  "All stock",
-  "In stock",
-  "Low stock",
-  "Out of stock",
-];
 
 export default function ProductsScreen() {
   const { width, fontScale } = useWindowDimensions();
@@ -91,12 +87,17 @@ export default function ProductsScreen() {
     initialProductFormValues,
   );
 
-  const [search, setSearch] = useState("");
+  // Each selector reads one value from the filter store.
 
-  const [selectedCategory, setSelectedCategory] =
-    useState<CategoryFilter>("All");
-
-  const [selectedStock, setSelectedStock] = useState<StockFilter>("All stock");
+  const search = useProductFilterStore((state) => state.search);
+  const selectedCategory = useProductFilterStore((state) => state.category);
+  const selectedStock = useProductFilterStore((state) => state.stock);
+  const setSearch = useProductFilterStore((state) => state.setSearch);
+  const setSelectedCategory = useProductFilterStore(
+    (state) => state.setCategory,
+  );
+  const setSelectedStock = useProductFilterStore((state) => state.setStock);
+  const clearFilters = useProductFilterStore((state) => state.clear);
 
   const [showStockFilters, setShowStockFilters] = useState(false);
 
@@ -136,47 +137,18 @@ export default function ProductsScreen() {
 
   // Search and filter products.
 
-  const filteredProducts = useMemo(() => {
-    const query = search.trim().toLowerCase();
-
-    return products
-      .filter((product) => {
-        const matchesSearch = product.name.toLowerCase().includes(query);
-
-        const matchesCategory =
-          selectedCategory === "All" || product.category === selectedCategory;
-
-        let matchesStock = true;
-
-        switch (selectedStock) {
-          case "In stock":
-            matchesStock = product.stock > product.threshold;
-            break;
-
-          case "Low stock":
-            matchesStock =
-              product.stock > 0 && product.stock <= product.threshold;
-            break;
-
-          case "Out of stock":
-            matchesStock = product.stock <= 0;
-            break;
-
-          default:
-            matchesStock = true;
-        }
-
-        return matchesSearch && matchesCategory && matchesStock;
-      })
-      .sort((first, second) => first.name.localeCompare(second.name));
-  }, [products, search, selectedCategory, selectedStock]);
+  const filteredProducts = useMemo(
+    () =>
+      filterProducts(products, search, selectedCategory, selectedStock).sort(
+        (first, second) => first.name.localeCompare(second.name),
+      ),
+    [products, search, selectedCategory, selectedStock],
+  );
 
   // Reset filters.
 
   const handleResetFilters = () => {
-    setSearch("");
-    setSelectedCategory("All");
-    setSelectedStock("All stock");
+    clearFilters();
     setShowStockFilters(false);
   };
 
@@ -319,8 +291,7 @@ export default function ProductsScreen() {
   const handleSummaryFilter = (filter: StockFilter) => {
     Keyboard.dismiss();
 
-    setSearch("");
-    setSelectedCategory("All");
+    clearFilters();
     setSelectedStock(filter);
     setShowStockFilters(true);
   };
@@ -498,7 +469,7 @@ export default function ProductsScreen() {
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={styles.categoryContainer}
               >
-                {categories.map((category) => {
+                {CATEGORY_FILTERS.map((category) => {
                   const active = selectedCategory === category;
 
                   return (
@@ -562,7 +533,7 @@ export default function ProductsScreen() {
 
               {showStockFilters && (
                 <View style={styles.stockFilters}>
-                  {stockFilters.map((filter) => {
+                  {STOCK_FILTERS.map((filter) => {
                     const active = selectedStock === filter;
 
                     return (

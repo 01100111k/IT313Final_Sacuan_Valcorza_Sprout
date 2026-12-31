@@ -17,14 +17,14 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Info, Minus, Package, Plus, RotateCcw, X } from "lucide-react-native";
 
-import Button from "./Button";
-import Input from "./Input";
+import Button from "@/components/Button";
+import Input from "@/components/Input";
 
-import { Colors } from "../constants/colors";
-import { Radius, Spacing } from "../constants/spacing";
-import { Typography } from "../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
-import type { BusinessSettingsUpdate } from "../types/settings";
+import type { BusinessSettingsUpdate } from "@/types/settings";
 
 import {
     THRESHOLD_LIMITS,
@@ -37,7 +37,7 @@ import {
     toThresholdFormValues,
     toThresholdUpdate,
     validateThresholdForm,
-} from "../utils/thresholdValidation";
+} from "@/utils/thresholdValidation";
 
 // ========================================
 // MODAL PROPERTIES

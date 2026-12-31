@@ -28,33 +28,33 @@ import {
     X,
 } from "lucide-react-native";
 
-import Button from "./Button";
+import Button from "@/components/Button";
 
 import type {
     ReportExportAction,
     ReportExportData,
     ReportExportFormat,
     ReportExportOptions,
-} from "../types/reportExport";
+} from "@/types/reportExport";
 
-import { DEFAULT_REPORT_EXPORT_OPTIONS } from "../types/reportExport";
+import { DEFAULT_REPORT_EXPORT_OPTIONS } from "@/types/reportExport";
 
 import {
     getReportFileName,
     getReportPeriodLabel,
-} from "../utils/reportExportUtils";
+} from "@/utils/reportExportUtils";
 
 import {
     hasSelectedReportSections,
     saveReport,
     shareReport,
-} from "../services/reportExportService";
+} from "@/services/reportExportService";
 
-import { Colors } from "../constants/colors";
+import { Colors } from "@/constants/colors";
 
-import { Radius, Spacing } from "../constants/spacing";
+import { Radius, Spacing } from "@/constants/spacing";
 
-import { Typography } from "../constants/typography";
+import { Typography } from "@/constants/typography";
 
 // Component properties.
 

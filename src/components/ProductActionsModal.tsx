@@ -17,13 +17,13 @@ import {
     X,
 } from "lucide-react-native";
 
-import Button from "./Button";
-import ProductAvatar from "./ProductAvatar";
+import Button from "@/components/Button";
+import ProductAvatar from "@/components/ProductAvatar";
 
-import { Colors } from "../constants/colors";
-import { Radius, Spacing } from "../constants/spacing";
-import { Typography } from "../constants/typography";
-import { Product } from "../types/product";
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
+import { Product } from "@/types/product";
 
 type ProductActionsModalProps = {
   visible: boolean;

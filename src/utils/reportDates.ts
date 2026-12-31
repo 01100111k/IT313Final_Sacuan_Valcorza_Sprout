@@ -2,7 +2,7 @@ import type {
     ReportDateRange,
     ReportInterval,
     ReportPeriod,
-} from "../types/report";
+} from "@/types/report";
 
 // Check whether a date is valid.
 

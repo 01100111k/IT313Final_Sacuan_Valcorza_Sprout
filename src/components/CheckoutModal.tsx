@@ -17,23 +17,23 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ArrowLeft, Banknote, CheckCircle, Receipt } from "lucide-react-native";
 
-import Button from "./Button";
-import Card from "./Card";
+import Button from "@/components/Button";
+import Card from "@/components/Card";
 
-import { CartItem } from "../types/cart";
+import { CartItem } from "@/types/cart";
 
-import { Colors } from "../constants/colors";
-import { Radius, Spacing } from "../constants/spacing";
-import { Typography } from "../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
-import { formatCurrency } from "../utils/formatCurrency";
+import { formatCurrency } from "@/utils/formatCurrency";
 
 import {
     fromCentavos,
     getPaymentPresets,
     parseCashAmount,
     toCentavos,
-} from "../utils/payment";
+} from "@/utils/payment";
 
 type CheckoutModalProps = {
   visible: boolean;

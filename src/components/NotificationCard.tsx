@@ -7,19 +7,19 @@ import {
     TriangleAlert,
 } from "lucide-react-native";
 
-import Button from "./Button";
+import Button from "@/components/Button";
 
-import ProductAvatar from "./ProductAvatar";
+import ProductAvatar from "@/components/ProductAvatar";
 
-import type { AppNotification } from "../types/notification";
+import type { AppNotification } from "@/types/notification";
 
-import { formatNotificationTime } from "../utils/notificationUtils";
+import { formatNotificationTime } from "@/utils/notificationUtils";
 
-import { Colors } from "../constants/colors";
+import { Colors } from "@/constants/colors";
 
-import { Typography } from "../constants/typography";
+import { Typography } from "@/constants/typography";
 
-import { Radius, Spacing } from "../constants/spacing";
+import { Radius, Spacing } from "@/constants/spacing";
 
 // Component props.
 

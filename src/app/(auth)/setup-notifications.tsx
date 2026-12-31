@@ -13,23 +13,23 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Bell, BellRing, Package, Sprout } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import Button from "../../components/Button";
-import Card from "../../components/Card";
-import OnboardingProgress from "../../components/OnboardingProgress";
+import Button from "@/components/Button";
+import Card from "@/components/Card";
+import OnboardingProgress from "@/components/OnboardingProgress";
 
-import { useAuthContext } from "../../context/AuthContext";
+import { useAuthContext } from "@/context/AuthContext";
 
-import { completeSellerOnboarding } from "../../services/profileService";
+import { completeSellerOnboarding } from "@/services/profileService";
 
 import {
   hasProfileFormErrors,
   normalizeProfileName,
   validateProfileForm,
-} from "../../utils/settingsValidation";
+} from "@/utils/settingsValidation";
 
-import { Colors } from "../../constants/colors";
-import { Radius, Spacing } from "../../constants/spacing";
-import { Typography } from "../../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
 export default function SetupNotificationsScreen() {
   const router = useRouter();

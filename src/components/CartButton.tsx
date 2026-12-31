@@ -2,9 +2,9 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { ShoppingCart } from "lucide-react-native";
 
-import { Colors } from "../constants/colors";
-import { Radius } from "../constants/spacing";
-import { Typography } from "../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Radius } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
 type CartButtonProps = {
   itemCount: number;

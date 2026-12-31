@@ -1,6 +1,6 @@
-import { CartItem } from "../types/cart";
-import { Sale } from "../types/sale";
-import { fromCentavos, toCentavos } from "./payment";
+import { CartItem } from "@/types/cart";
+import { Sale } from "@/types/sale";
+import { fromCentavos, toCentavos } from "@/utils/payment";
 
 export function createSale(
   items: CartItem[],

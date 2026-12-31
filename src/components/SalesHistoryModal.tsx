@@ -11,17 +11,17 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ArrowLeft, CalendarDays, Receipt } from "lucide-react-native";
 
-import TransactionList from "./TransactionList";
+import TransactionList from "@/components/TransactionList";
 
-import type { Sale } from "../types/sale";
+import type { Sale } from "@/types/sale";
 
-import type { ReportDateRange, ReportSummary } from "../types/report";
+import type { ReportDateRange, ReportSummary } from "@/types/report";
 
-import { formatCurrency } from "../utils/formatCurrency";
+import { formatCurrency } from "@/utils/formatCurrency";
 
-import { Colors } from "../constants/colors";
-import { Radius, Spacing } from "../constants/spacing";
-import { Typography } from "../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
 type SalesHistoryModalProps = {
   visible: boolean;

@@ -1,4 +1,4 @@
-import { ProductCategory } from "./product";
+import { ProductCategory } from "@/types/product";
 
 export type PaymentMethod = "Cash";
 

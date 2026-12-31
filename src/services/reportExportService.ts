@@ -9,16 +9,16 @@ import type {
     ReportExportData,
     ReportExportOptions,
     ReportExportResult,
-} from "../types/reportExport";
+} from "@/types/reportExport";
 
 import {
     getReportFileName,
     getReportMimeType,
-} from "../utils/reportExportUtils";
+} from "@/utils/reportExportUtils";
 
-import { generateReportHtml } from "../utils/reportPdf";
+import { generateReportHtml } from "@/utils/reportPdf";
 
-import { generateReportCsv } from "../utils/reportCsv";
+import { generateReportCsv } from "@/utils/reportCsv";
 
 // Check selected report sections.
 

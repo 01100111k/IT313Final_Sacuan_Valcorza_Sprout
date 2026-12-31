@@ -32,13 +32,13 @@ import {
     X,
 } from "lucide-react-native";
 
-import Button from "./Button";
-import Logo from "./Logo";
+import Button from "@/components/Button";
+import Logo from "@/components/Logo";
 
-import { Colors } from "../constants/colors";
-import { Radius, Spacing } from "../constants/spacing";
-import { Typography } from "../constants/typography";
-import { APP_INFORMATION } from "../types/settings";
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
+import { APP_INFORMATION } from "@/types/settings";
 
 // ========================================
 // TYPES

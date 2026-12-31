@@ -1,5 +1,5 @@
-import type { Product } from "../types/product";
-import type { Sale } from "../types/sale";
+import type { Product } from "@/types/product";
+import type { Sale } from "@/types/sale";
 
 import type {
   ReportCategoryPerformance,
@@ -8,14 +8,14 @@ import type {
   ReportProductPerformance,
   ReportSummary,
   ReportTransactionGroup,
-} from "../types/report";
+} from "@/types/report";
 
 import {
   formatTransactionDate,
   getLocalDateKey,
   isDateWithinRange,
   startOfDay,
-} from "./reportDates";
+} from "@/utils/reportDates";
 
 // Convert monetary values into cents.
 // Helps prevent floating-point errors.

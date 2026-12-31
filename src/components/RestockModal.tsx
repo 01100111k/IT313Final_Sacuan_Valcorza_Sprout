@@ -23,19 +23,19 @@ import {
     X,
 } from "lucide-react-native";
 
-import Button from "./Button";
-import Input from "./Input";
-import ProductAvatar from "./ProductAvatar";
+import Button from "@/components/Button";
+import Input from "@/components/Input";
+import ProductAvatar from "@/components/ProductAvatar";
 
-import { Product } from "../types/product";
+import { Product } from "@/types/product";
 
-import { Colors } from "../constants/colors";
-import { Radius, Spacing } from "../constants/spacing";
-import { Typography } from "../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
-import { formatCurrency } from "../utils/formatCurrency";
+import { formatCurrency } from "@/utils/formatCurrency";
 
-import { isValidWholeNumber } from "../utils/productValidation";
+import { isValidWholeNumber } from "@/utils/productValidation";
 
 type RestockModalProps = {
   visible: boolean;

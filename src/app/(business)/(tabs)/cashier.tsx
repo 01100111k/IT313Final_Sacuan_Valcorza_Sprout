@@ -17,41 +17,46 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PackageSearch, Search, X } from "lucide-react-native";
 
-import CashierProductCard from "../../../components/CashierProductCard";
+import CashierProductCard from "@/components/CashierProductCard";
 
-import CartButton from "../../../components/CartButton";
+import CartButton from "@/components/CartButton";
 
-import CartModal from "../../../components/CartModal";
+import CartModal from "@/components/CartModal";
 
-import CheckoutModal from "../../../components/CheckoutModal";
+import CheckoutModal from "@/components/CheckoutModal";
 
-import ReceiptModal from "../../../components/ReceiptModal";
+import ReceiptModal from "@/components/ReceiptModal";
 
-import { useBusiness } from "../../../context/BusinessContext";
+import { useBusiness } from "@/context/BusinessContext";
 
-import { Product, ProductCategory } from "../../../types/product";
+import { useCashierFilterStore } from "@/store/useCashierFilterStore";
 
-import { CartItem, CartQuantities } from "../../../types/cart";
+import { CATEGORY_FILTERS, filterProducts } from "@/utils/filterProducts";
 
-import { Sale } from "../../../types/sale";
+import { Product } from "@/types/product";
 
-import { Colors } from "../../../constants/colors";
-import { Radius, Spacing } from "../../../constants/spacing";
-import { Typography } from "../../../constants/typography";
+import { CartItem, CartQuantities } from "@/types/cart";
 
-type CategoryFilter = "All" | ProductCategory;
+import { Sale } from "@/types/sale";
 
-const categories: CategoryFilter[] = ["All", "Food", "Drinks", "Item"];
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
 export default function CashierScreen() {
   const { width, fontScale } = useWindowDimensions();
 
   const { products, loading, storageError, completeSale } = useBusiness();
 
-  const [search, setSearch] = useState("");
+  // Each selector reads one value from the filter store.
 
-  const [selectedCategory, setSelectedCategory] =
-    useState<CategoryFilter>("All");
+  const search = useCashierFilterStore((state) => state.search);
+  const selectedCategory = useCashierFilterStore((state) => state.category);
+  const setSearch = useCashierFilterStore((state) => state.setSearch);
+  const setSelectedCategory = useCashierFilterStore(
+    (state) => state.setCategory,
+  );
+  const clearFilters = useCashierFilterStore((state) => state.clear);
 
   const [cart, setCart] = useState<CartQuantities>({});
 
@@ -78,18 +83,10 @@ export default function CashierScreen() {
 
   // Live product search and category filters.
 
-  const filteredProducts = useMemo(() => {
-    const query = search.trim().toLowerCase();
-
-    return products.filter((product) => {
-      const matchesSearch = product.name.toLowerCase().includes(query);
-
-      const matchesCategory =
-        selectedCategory === "All" || product.category === selectedCategory;
-
-      return matchesSearch && matchesCategory;
-    });
-  }, [products, search, selectedCategory]);
+  const filteredProducts = useMemo(
+    () => filterProducts(products, search, selectedCategory),
+    [products, search, selectedCategory],
+  );
 
   // Responsive product rows.
 
@@ -248,8 +245,7 @@ export default function CashierScreen() {
       // Clear the current sale.
 
       setCart({});
-      setSearch("");
-      setSelectedCategory("All");
+      clearFilters();
 
       // Close checkout and display receipt.
 
@@ -273,15 +269,7 @@ export default function CashierScreen() {
     setReceiptVisible(false);
     setCompletedSale(null);
     setCart({});
-    setSearch("");
-    setSelectedCategory("All");
-  };
-
-  // Reset search and category filters.
-
-  const handleResetFilters = () => {
-    setSearch("");
-    setSelectedCategory("All");
+    clearFilters();
   };
 
   // Loading state.
@@ -367,7 +355,7 @@ export default function CashierScreen() {
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.categoryContainer}
           >
-            {categories.map((category) => {
+            {CATEGORY_FILTERS.map((category) => {
               const active = selectedCategory === category;
 
               return (
@@ -426,7 +414,7 @@ export default function CashierScreen() {
               </Text>
 
               <Pressable
-                onPress={handleResetFilters}
+                onPress={clearFilters}
                 accessibilityRole="button"
                 style={styles.resetButton}
               >

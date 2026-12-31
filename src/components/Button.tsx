@@ -9,9 +9,9 @@ import {
     type ViewStyle,
 } from "react-native";
 
-import { Colors } from "../constants/colors";
-import { Radius, Sizes, Spacing } from "../constants/spacing";
-import { Typography } from "../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Radius, Sizes, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
 type ButtonProps = {
   title: string;

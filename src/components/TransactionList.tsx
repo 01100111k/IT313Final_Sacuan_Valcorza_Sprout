@@ -11,22 +11,22 @@ import {
 
 import { CalendarDays, Receipt, Search, SearchX, X } from "lucide-react-native";
 
-import TransactionCard from "./TransactionCard";
+import TransactionCard from "@/components/TransactionCard";
 
-import type { Sale } from "../types/sale";
+import type { Sale } from "@/types/sale";
 
 import {
     searchTransactions,
     sortTransactionsNewestFirst,
-} from "../utils/transactionHistory";
+} from "@/utils/transactionHistory";
 
-import { groupTransactionsByDate } from "../utils/reportCalculations";
+import { groupTransactionsByDate } from "@/utils/reportCalculations";
 
-import { formatCurrency } from "../utils/formatCurrency";
+import { formatCurrency } from "@/utils/formatCurrency";
 
-import { Colors } from "../constants/colors";
-import { Radius, Spacing } from "../constants/spacing";
-import { Typography } from "../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
 type TransactionListProps = {
   transactions: Sale[];

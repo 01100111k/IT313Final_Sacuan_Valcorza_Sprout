@@ -7,9 +7,9 @@ import {
     type ViewStyle,
 } from "react-native";
 
-import { Colors } from "../constants/colors";
-import { Spacing } from "../constants/spacing";
-import { Typography } from "../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
 type LogoProps = {
   size?: "small" | "medium" | "large";

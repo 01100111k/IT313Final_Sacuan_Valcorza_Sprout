@@ -8,7 +8,7 @@ import {
 
 import { Banknote, ChevronRight, Receipt } from "lucide-react-native";
 
-import type { Sale } from "../types/sale";
+import type { Sale } from "@/types/sale";
 
 import {
     formatPaymentMethod,
@@ -16,13 +16,13 @@ import {
     formatTransactionReference,
     formatTransactionTime,
     getTransactionGrossProfit,
-} from "../utils/transactionHistory";
+} from "@/utils/transactionHistory";
 
-import { formatCurrency } from "../utils/formatCurrency";
+import { formatCurrency } from "@/utils/formatCurrency";
 
-import { Colors } from "../constants/colors";
-import { Radius, Spacing } from "../constants/spacing";
-import { Typography } from "../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
 type TransactionCardProps = {
   sale: Sale;

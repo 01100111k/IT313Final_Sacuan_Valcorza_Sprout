@@ -1,8 +1,8 @@
-import type { Sale } from "../types/sale";
+import type { Sale } from "@/types/sale";
 
-import { calculateProfitMargin, roundMoney } from "./reportCalculations";
+import { calculateProfitMargin, roundMoney } from "@/utils/reportCalculations";
 
-import { formatCurrency } from "./formatCurrency";
+import { formatCurrency } from "@/utils/formatCurrency";
 
 // Format the transaction time.
 

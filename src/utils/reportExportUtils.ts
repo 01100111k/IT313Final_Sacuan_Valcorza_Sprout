@@ -1,13 +1,13 @@
 import type {
     ReportExportData,
     ReportExportFormat,
-} from "../types/reportExport";
+} from "@/types/reportExport";
 
-import type { ReportData, ReportPeriod } from "../types/report";
+import type { ReportData, ReportPeriod } from "@/types/report";
 
-import { getLocalDateKey } from "./reportDates";
+import { getLocalDateKey } from "@/utils/reportDates";
 
-import { DEFAULT_SHOP_NAME } from "./receipt";
+import { DEFAULT_SHOP_NAME } from "@/utils/receipt";
 
 // Convert the report period into a readable label.
 

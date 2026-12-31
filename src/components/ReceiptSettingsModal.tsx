@@ -27,21 +27,21 @@ import {
     X,
 } from "lucide-react-native";
 
-import Button from "./Button";
-import SettingsSection from "./SettingsSection";
-import SettingsToggle from "./SettingsToggle";
+import Button from "@/components/Button";
+import SettingsSection from "@/components/SettingsSection";
+import SettingsToggle from "@/components/SettingsToggle";
 
-import { Colors } from "../constants/colors";
-import { Typography } from "../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Typography } from "@/constants/typography";
 
-import { Radius, Spacing } from "../constants/spacing";
+import { Radius, Spacing } from "@/constants/spacing";
 
 import type {
     ReceiptSettings,
     ReceiptSettingsUpdate,
     SellerProfile,
     ShopDetails,
-} from "../types/settings";
+} from "@/types/settings";
 
 import {
     RECEIPT_LIMITS,
@@ -52,9 +52,9 @@ import {
     toReceiptFormValues,
     toReceiptSettingsUpdate,
     validateReceiptForm,
-} from "../utils/shopValidation";
+} from "@/utils/shopValidation";
 
-import { formatCurrency } from "../utils/formatCurrency";
+import { formatCurrency } from "@/utils/formatCurrency";
 
 // ========================================
 // MODAL PROPERTIES

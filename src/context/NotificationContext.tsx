@@ -10,24 +10,24 @@ import {
 } from "react";
 import { AppState } from "react-native";
 
-import { useBusiness } from "./BusinessContext";
-import { useAuth } from "../hooks/useAuth";
+import { useBusiness } from "@/context/BusinessContext";
+import { useAuth } from "@/hooks/useAuth";
 import type {
   AppNotification,
   NotificationPreferences,
   NotificationSummary,
-} from "../types/notification";
+} from "@/types/notification";
 import {
   createInitialNotificationData,
   loadNotificationData,
   markCloudNotificationsRead,
   updateCloudNotificationPreferences,
   type NotificationStorageData,
-} from "../services/notificationService";
+} from "@/services/notificationService";
 import {
   filterNotifications,
   getNotificationSummary,
-} from "../utils/notificationUtils";
+} from "@/utils/notificationUtils";
 
 type NotificationContextValue = {
   notifications: AppNotification[];

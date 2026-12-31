@@ -2,9 +2,9 @@ import * as FileSystem from "expo-file-system/legacy";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import { Platform } from "react-native";
-import type { Sale } from "../types/sale";
-import type { ReceiptCustomizationInput } from "../utils/receipt";
-import { DEFAULT_SHOP_NAME, generateReceiptHtml } from "../utils/receipt";
+import type { Sale } from "@/types/sale";
+import type { ReceiptCustomizationInput } from "@/utils/receipt";
+import { DEFAULT_SHOP_NAME, generateReceiptHtml } from "@/utils/receipt";
 
 async function createReceiptFile(
   sale: Sale,

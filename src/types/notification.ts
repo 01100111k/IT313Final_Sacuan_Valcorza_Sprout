@@ -1,4 +1,4 @@
-import type { ProductCategory } from "./product";
+import type { ProductCategory } from "@/types/product";
 
 // Available notification types.
 

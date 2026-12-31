@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 
-import { useSettingsContext } from "../context/SettingsContext";
+import { useSettingsContext } from "@/context/SettingsContext";
 
-import { APP_INFORMATION } from "../types/settings";
+import { APP_INFORMATION } from "@/types/settings";
 
 // Custom hook for application settings.
 

@@ -15,15 +15,15 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, MailCheck } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import Button from "../../components/Button";
-import OnboardingProgress from "../../components/OnboardingProgress";
-import VerificationCodeInput from "../../components/VerificationCodeInput";
+import Button from "@/components/Button";
+import OnboardingProgress from "@/components/OnboardingProgress";
+import VerificationCodeInput from "@/components/VerificationCodeInput";
 
-import { Colors } from "../../constants/colors";
-import { Radius, Spacing } from "../../constants/spacing";
-import { Typography } from "../../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
-import { resendVerification, verifyEmail } from "../../services/authService";
+import { resendVerification, verifyEmail } from "@/services/authService";
 
 const RESEND_COOLDOWN = 60;
 

@@ -2,13 +2,13 @@ import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { Info, TrendingDown, TrendingUp, Wallet } from "lucide-react-native";
 
-import type { ReportInventorySummary } from "../types/report";
+import type { ReportInventorySummary } from "@/types/report";
 
-import { formatCurrency } from "../utils/formatCurrency";
+import { formatCurrency } from "@/utils/formatCurrency";
 
-import { Colors } from "../constants/colors";
-import { Radius, Spacing } from "../constants/spacing";
-import { Typography } from "../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
 type InventoryValuationCardProps = {
   inventory: ReportInventorySummary;

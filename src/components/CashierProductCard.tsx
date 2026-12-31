@@ -2,14 +2,14 @@ import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Plus } from "lucide-react-native";
 
-import ProductAvatar from "./ProductAvatar";
+import ProductAvatar from "@/components/ProductAvatar";
 
-import { Colors } from "../constants/colors";
-import { Radius, Spacing } from "../constants/spacing";
-import { Typography } from "../constants/typography";
-import { Product } from "../types/product";
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
+import { Product } from "@/types/product";
 
-import { formatCurrency } from "../utils/formatCurrency";
+import { formatCurrency } from "@/utils/formatCurrency";
 
 import { useState } from "react";
 

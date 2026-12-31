@@ -12,11 +12,11 @@ import {
 
 import { ChevronRight } from "lucide-react-native";
 
-import { Colors } from "../constants/colors";
+import { Colors } from "@/constants/colors";
 
-import { Typography } from "../constants/typography";
+import { Typography } from "@/constants/typography";
 
-import { Radius, Spacing } from "../constants/spacing";
+import { Radius, Spacing } from "@/constants/spacing";
 
 // Settings row properties.
 

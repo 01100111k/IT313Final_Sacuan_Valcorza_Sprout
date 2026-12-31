@@ -5,9 +5,9 @@ import type {
     ReportPeriod,
     ReportProductPerformance,
     ReportSummary,
-} from "./report";
+} from "@/types/report";
 
-import type { Sale } from "./sale";
+import type { Sale } from "@/types/sale";
 
 export type ReportExportFormat = "pdf" | "csv";
 

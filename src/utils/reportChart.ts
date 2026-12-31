@@ -1,10 +1,10 @@
-import type { Sale } from "../types/sale";
+import type { Sale } from "@/types/sale";
 
 import type {
     ReportChartData,
     ReportChartPoint,
     ReportDateRange,
-} from "../types/report";
+} from "@/types/report";
 
 import {
     endOfDay,
@@ -15,9 +15,9 @@ import {
     isDateWithinRange,
     startOfDay,
     startOfMonth,
-} from "./reportDates";
+} from "@/utils/reportDates";
 
-import { calculateReportSummary } from "./reportCalculations";
+import { calculateReportSummary } from "@/utils/reportCalculations";
 
 // Format an hourly chart label.
 // Example: 8 AM, 12 PM, 4 PM.

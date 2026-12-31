@@ -1,4 +1,4 @@
-import type { ProfileUpdate, SellerProfile } from "../types/settings";
+import type { ProfileUpdate, SellerProfile } from "@/types/settings";
 
 // Profile form values.
 

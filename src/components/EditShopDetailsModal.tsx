@@ -17,15 +17,15 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Info, Mail, MapPin, Phone, Store, X } from "lucide-react-native";
 
-import Button from "./Button";
-import Input from "./Input";
+import Button from "@/components/Button";
+import Input from "@/components/Input";
 
-import { Colors } from "../constants/colors";
-import { Typography } from "../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Typography } from "@/constants/typography";
 
-import { Radius, Spacing } from "../constants/spacing";
+import { Radius, Spacing } from "@/constants/spacing";
 
-import type { ShopDetails, ShopDetailsUpdate } from "../types/settings";
+import type { ShopDetails, ShopDetailsUpdate } from "@/types/settings";
 
 import {
     SHOP_LIMITS,
@@ -36,7 +36,7 @@ import {
     toShopDetailsUpdate,
     toShopFormValues,
     validateShopForm,
-} from "../utils/shopValidation";
+} from "@/utils/shopValidation";
 
 // ========================================
 // MODAL PROPERTIES

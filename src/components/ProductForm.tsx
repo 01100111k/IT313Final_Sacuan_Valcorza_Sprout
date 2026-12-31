@@ -20,17 +20,17 @@ import {
   TriangleAlert,
 } from "lucide-react-native";
 
-import Button from "./Button";
-import Input from "./Input";
-import ProductAvatar from "./ProductAvatar";
+import Button from "@/components/Button";
+import Input from "@/components/Input";
+import ProductAvatar from "@/components/ProductAvatar";
 
-import { Colors } from "../constants/colors";
-import { Radius, Spacing } from "../constants/spacing";
-import { Typography } from "../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
-import { ProductCategory } from "../types/product";
+import { ProductCategory } from "@/types/product";
 
-import { formatCurrency } from "../utils/formatCurrency";
+import { formatCurrency } from "@/utils/formatCurrency";
 
 import {
   ProductFormErrors,
@@ -41,14 +41,14 @@ import {
   isValidWholeNumber,
   toProductInput,
   validateProductForm,
-} from "../utils/productValidation";
+} from "@/utils/productValidation";
 
 import {
   deleteProductImage,
   pickProductImage,
-} from "../services/productImageService";
+} from "@/services/productImageService";
 
-import type { NewProductInput } from "../context/BusinessContext";
+import type { NewProductInput } from "@/context/BusinessContext";
 
 type ProductFormProps = {
   mode?: "add" | "edit";

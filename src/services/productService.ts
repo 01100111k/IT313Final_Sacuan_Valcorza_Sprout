@@ -1,6 +1,6 @@
-import { supabase } from "../lib/supabase";
-import type { Database } from "../types/database.types";
-import type { Product, ProductCategory } from "../types/product";
+import { supabase } from "@/lib/supabase";
+import type { Database } from "@/types/database.types";
+import type { Product, ProductCategory } from "@/types/product";
 
 export type CloudProduct = Database["public"]["Tables"]["products"]["Row"];
 

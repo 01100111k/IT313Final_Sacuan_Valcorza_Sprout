@@ -1,4 +1,4 @@
-import type { NotificationPreferences } from "./notification";
+import type { NotificationPreferences } from "@/types/notification";
 
 // Supported currency.
 

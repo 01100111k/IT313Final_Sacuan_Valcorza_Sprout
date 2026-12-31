@@ -1,17 +1,17 @@
-import type { Sale } from "../types/sale";
+import type { Sale } from "@/types/sale";
 
 import type {
   ReceiptSettings,
   SellerProfile,
   ShopDetails,
-} from "../types/settings";
+} from "@/types/settings";
 
 import {
   DEFAULT_RECEIPT_SETTINGS,
   DEFAULT_SHOP_DETAILS,
-} from "../types/settings";
+} from "@/types/settings";
 
-import { formatCurrency } from "./formatCurrency";
+import { formatCurrency } from "@/utils/formatCurrency";
 
 // ========================================
 // DEFAULT RECEIPT INFORMATION

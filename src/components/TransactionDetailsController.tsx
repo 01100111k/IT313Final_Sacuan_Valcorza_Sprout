@@ -1,8 +1,8 @@
-import TransactionDetailsModal from "./TransactionDetailsModal";
+import TransactionDetailsModal from "@/components/TransactionDetailsModal";
 
-import ReceiptModal from "./ReceiptModal";
+import ReceiptModal from "@/components/ReceiptModal";
 
-import type useTransactionDetails from "../hooks/useTransactionDetails";
+import type useTransactionDetails from "@/hooks/useTransactionDetails";
 
 type TransactionDetailsControllerProps = {
   controller: ReturnType<typeof useTransactionDetails>;

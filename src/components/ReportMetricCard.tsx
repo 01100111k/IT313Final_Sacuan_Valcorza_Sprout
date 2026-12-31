@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 
 import { StyleSheet, Text, View, type ViewStyle } from "react-native";
 
-import { Colors } from "../constants/colors";
-import { Radius, Spacing } from "../constants/spacing";
-import { Typography } from "../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
 export type ReportMetricVariant = "default" | "success" | "warning" | "error";
 

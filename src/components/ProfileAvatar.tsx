@@ -1,9 +1,9 @@
 import { UserRound } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 
-import { Colors } from "../constants/colors";
-import { Typography } from "../constants/typography";
-import { getInitials } from "../utils/getInitials";
+import { Colors } from "@/constants/colors";
+import { Typography } from "@/constants/typography";
+import { getInitials } from "@/utils/getInitials";
 
 type ProfileAvatarProps = {
   name: string;

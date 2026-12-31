@@ -8,17 +8,17 @@ import {
     Wallet,
 } from "lucide-react-native";
 
-import ReportMetricCard from "./ReportMetricCard";
+import ReportMetricCard from "@/components/ReportMetricCard";
 
-import type { ReportMetricVariant } from "./ReportMetricCard";
+import type { ReportMetricVariant } from "@/components/ReportMetricCard";
 
-import type { ReportSummary } from "../types/report";
+import type { ReportSummary } from "@/types/report";
 
-import { formatCurrency } from "../utils/formatCurrency";
+import { formatCurrency } from "@/utils/formatCurrency";
 
-import { Colors } from "../constants/colors";
-import { Spacing } from "../constants/spacing";
-import { Typography } from "../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
 type FinancialOverviewProps = {
   summary: ReportSummary;

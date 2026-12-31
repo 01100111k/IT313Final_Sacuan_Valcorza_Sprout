@@ -1,4 +1,4 @@
-import { Product, ProductCategory } from "../types/product";
+import { Product, ProductCategory } from "@/types/product";
 
 // Product form values.
 

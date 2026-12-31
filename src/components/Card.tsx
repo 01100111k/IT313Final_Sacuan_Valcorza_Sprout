@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 
-import { Colors } from "../constants/colors";
-import { Radius, Spacing } from "../constants/spacing";
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
 
 type CardProps = {
   children: ReactNode;

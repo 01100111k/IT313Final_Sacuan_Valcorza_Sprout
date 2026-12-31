@@ -9,13 +9,13 @@ import { Platform, StyleSheet, View } from "react-native";
 
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { AuthProvider, useAuthContext } from "../context/AuthContext";
+import { AuthProvider, useAuthContext } from "@/context/AuthContext";
 
-import Logo from "../components/Logo";
+import Logo from "@/components/Logo";
 
-import { Colors } from "../constants/colors";
+import { Colors } from "@/constants/colors";
 
-import { initializeAuthLifecycle } from "../lib/supabase";
+import { initializeAuthLifecycle } from "@/lib/supabase";
 
 const BUSINESS_ACCESS_ENABLED = true;
 

@@ -8,13 +8,13 @@ import {
 
 import { Bell, BellRing } from "lucide-react-native";
 
-import type { NotificationFilter as FilterType } from "../types/notification";
+import type { NotificationFilter as FilterType } from "@/types/notification";
 
-import { Colors } from "../constants/colors";
+import { Colors } from "@/constants/colors";
 
-import { Typography } from "../constants/typography";
+import { Typography } from "@/constants/typography";
 
-import { Radius, Spacing } from "../constants/spacing";
+import { Radius, Spacing } from "@/constants/spacing";
 
 // Component props.
 

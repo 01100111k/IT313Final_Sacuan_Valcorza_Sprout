@@ -1,14 +1,14 @@
 import { useCallback, useMemo, useState } from "react";
 
-import { useNotificationContext } from "../context/NotificationContext";
+import { useNotificationContext } from "@/context/NotificationContext";
 
-import type { NotificationFilter } from "../types/notification";
+import type { NotificationFilter } from "@/types/notification";
 
 import {
     filterNotifications,
     findActiveProductNotification,
     findNotificationById,
-} from "../utils/notificationUtils";
+} from "@/utils/notificationUtils";
 
 // Hook options.
 

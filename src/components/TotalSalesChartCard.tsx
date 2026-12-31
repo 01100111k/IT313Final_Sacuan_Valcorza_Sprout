@@ -2,19 +2,19 @@ import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { ChartNoAxesColumn } from "lucide-react-native";
 
-import SalesBarChart from "./SalesBarChart";
+import SalesBarChart from "@/components/SalesBarChart";
 
 import type {
     ReportChartData,
     ReportDateRange,
     ReportSummary,
-} from "../types/report";
+} from "@/types/report";
 
-import { formatCurrency } from "../utils/formatCurrency";
+import { formatCurrency } from "@/utils/formatCurrency";
 
-import { Colors } from "../constants/colors";
-import { Radius, Spacing } from "../constants/spacing";
-import { Typography } from "../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
 type TotalSalesChartCardProps = {
   summary: ReportSummary;

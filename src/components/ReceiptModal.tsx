@@ -20,25 +20,25 @@ import {
   ShoppingCart,
 } from "lucide-react-native";
 
-import Button from "./Button";
-import Logo from "./Logo";
+import Button from "@/components/Button";
+import Logo from "@/components/Logo";
 
-import { Sale } from "../types/sale";
+import { Sale } from "@/types/sale";
 
-import { Colors } from "../constants/colors";
-import { Radius, Spacing } from "../constants/spacing";
-import { Typography } from "../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
-import { formatCurrency } from "../utils/formatCurrency";
+import { formatCurrency } from "@/utils/formatCurrency";
 
-import { useSettings } from "../hooks/useSettings";
+import { useSettings } from "@/hooks/useSettings";
 import {
   createReceiptCustomization,
   formatReceiptDate,
   getReceiptInformationLines,
-} from "../utils/receipt";
+} from "@/utils/receipt";
 
-import { saveReceipt, shareReceipt } from "../services/receiptService";
+import { saveReceipt, shareReceipt } from "@/services/receiptService";
 
 type ReceiptModalProps = {
   visible: boolean;

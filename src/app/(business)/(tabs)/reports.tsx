@@ -19,43 +19,43 @@ import {
   TriangleAlert,
 } from "lucide-react-native";
 
-import Button from "../../../components/Button";
+import Button from "@/components/Button";
 
-import ReportPeriodSelector from "../../../components/ReportPeriodSelector";
+import ReportPeriodSelector from "@/components/ReportPeriodSelector";
 
-import ReportDateNavigator from "../../../components/ReportDateNavigator";
+import ReportDateNavigator from "@/components/ReportDateNavigator";
 
-import TotalSalesChartCard from "../../../components/TotalSalesChartCard";
+import TotalSalesChartCard from "@/components/TotalSalesChartCard";
 
-import FinancialOverview from "../../../components/FinancialOverview";
+import FinancialOverview from "@/components/FinancialOverview";
 
-import InventoryHealth from "../../../components/InventoryHealth";
+import InventoryHealth from "@/components/InventoryHealth";
 
-import StockDistributionCard from "../../../components/StockDistributionCard";
+import StockDistributionCard from "@/components/StockDistributionCard";
 
-import InventoryValuationCard from "../../../components/InventoryValuationCard";
+import InventoryValuationCard from "@/components/InventoryValuationCard";
 
-import SalesHistoryModal from "../../../components/SalesHistoryModal";
+import SalesHistoryModal from "@/components/SalesHistoryModal";
 
-import TransactionDetailsController from "../../../components/TransactionDetailsController";
+import TransactionDetailsController from "@/components/TransactionDetailsController";
 
-import ReportExportModal from "../../../components/ReportExportModal";
+import ReportExportModal from "@/components/ReportExportModal";
 
-import useReports from "../../../hooks/useReports";
+import useReports from "@/hooks/useReports";
 
-import { useSettings } from "../../../hooks/useSettings";
+import { useSettings } from "@/hooks/useSettings";
 
-import useTransactionDetails from "../../../hooks/useTransactionDetails";
+import useTransactionDetails from "@/hooks/useTransactionDetails";
 
-import type { ReportExportData } from "../../../types/reportExport";
+import type { ReportExportData } from "@/types/reportExport";
 
-import { prepareReportExportData } from "../../../utils/reportExportUtils";
+import { prepareReportExportData } from "@/utils/reportExportUtils";
 
-import { Colors } from "../../../constants/colors";
+import { Colors } from "@/constants/colors";
 
-import { Typography } from "../../../constants/typography";
+import { Typography } from "@/constants/typography";
 
-import { Radius, Spacing } from "../../../constants/spacing";
+import { Radius, Spacing } from "@/constants/spacing";
 
 export default function ReportsScreen() {
   const { width, fontScale } = useWindowDimensions();

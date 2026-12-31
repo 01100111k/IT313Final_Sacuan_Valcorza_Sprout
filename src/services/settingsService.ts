@@ -1,10 +1,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import { DEFAULT_APP_SETTINGS, type AppSettings } from "../types/settings";
+import { DEFAULT_APP_SETTINGS, type AppSettings } from "@/types/settings";
 
-import { supabase } from "../lib/supabase";
+import { supabase } from "@/lib/supabase";
 
-import { getAccountStorageKey } from "../utils/accountStorage";
+import { getAccountStorageKey } from "@/utils/accountStorage";
 
 // Storage configuration.
 

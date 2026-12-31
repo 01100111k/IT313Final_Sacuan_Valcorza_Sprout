@@ -3,7 +3,7 @@ import type {
     ReceiptSettingsUpdate,
     ShopDetails,
     ShopDetailsUpdate,
-} from "../types/settings";
+} from "@/types/settings";
 
 // ========================================
 // FORM TYPES

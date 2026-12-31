@@ -2,11 +2,11 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { ChartPie, Package } from "lucide-react-native";
 
-import type { ReportInventorySummary } from "../types/report";
+import type { ReportInventorySummary } from "@/types/report";
 
-import { Colors } from "../constants/colors";
-import { Radius, Spacing } from "../constants/spacing";
-import { Typography } from "../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
 type StockDistributionCardProps = {
   inventory: ReportInventorySummary;

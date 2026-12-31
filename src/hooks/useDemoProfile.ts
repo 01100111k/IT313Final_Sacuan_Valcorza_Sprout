@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 
-import { useNotifications } from "./useNotifications";
-import { useSettings } from "./useSettings";
+import { useNotifications } from "@/hooks/useNotifications";
+import { useSettings } from "@/hooks/useSettings";
 
 export type DemoProfile = {
   name: string;

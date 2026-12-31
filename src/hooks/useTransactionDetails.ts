@@ -2,13 +2,13 @@ import { useCallback, useMemo, useRef, useState } from "react";
 
 import { Alert } from "react-native";
 
-import type { Sale } from "../types/sale";
+import type { Sale } from "@/types/sale";
 
-import { useSettings } from "./useSettings";
+import { useSettings } from "@/hooks/useSettings";
 
-import { shareReceipt } from "../services/receiptService";
+import { shareReceipt } from "@/services/receiptService";
 
-import { createReceiptCustomization } from "../utils/receipt";
+import { createReceiptCustomization } from "@/utils/receipt";
 
 type TransactionView = "none" | "details" | "receipt";
 

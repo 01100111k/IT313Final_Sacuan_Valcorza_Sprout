@@ -15,16 +15,16 @@ import { useRouter } from "expo-router";
 import { Lock, Mail } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import Button from "../../components/Button";
-import Input from "../../components/Input";
-import Logo from "../../components/Logo";
+import Button from "@/components/Button";
+import Input from "@/components/Input";
+import Logo from "@/components/Logo";
 
-import { Colors } from "../../constants/colors";
-import { Spacing } from "../../constants/spacing";
-import { Typography } from "../../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
-import { signIn } from "../../services/authService";
-import { isValidEmail } from "../../utils/authValidation";
+import { signIn } from "@/services/authService";
+import { isValidEmail } from "@/utils/authValidation";
 
 export default function LoginScreen() {
   const router = useRouter();

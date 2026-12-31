@@ -2,15 +2,15 @@ import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { BellOff, CircleCheck, Settings } from "lucide-react-native";
 
-import Button from "./Button";
+import Button from "@/components/Button";
 
-import type { NotificationFilter } from "../types/notification";
+import type { NotificationFilter } from "@/types/notification";
 
-import { Colors } from "../constants/colors";
+import { Colors } from "@/constants/colors";
 
-import { Typography } from "../constants/typography";
+import { Typography } from "@/constants/typography";
 
-import { Radius, Spacing } from "../constants/spacing";
+import { Radius, Spacing } from "@/constants/spacing";
 
 // Component props.
 

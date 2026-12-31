@@ -2,8 +2,8 @@ import * as FileSystem from "expo-file-system/legacy";
 import * as ImagePicker from "expo-image-picker";
 import * as Crypto from "expo-crypto";
 
-import { supabase } from "../lib/supabase";
-import type { Database } from "../types/database.types";
+import { supabase } from "@/lib/supabase";
+import type { Database } from "@/types/database.types";
 
 type ImageProductRow = Database["public"]["Tables"]["products"]["Row"];
 

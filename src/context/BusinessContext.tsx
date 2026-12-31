@@ -20,7 +20,7 @@ import {
   setCloudProductImage,
   uploadCloudProductImage,
   warmCloudProductImageCache,
-} from "../services/productImageService";
+} from "@/services/productImageService";
 
 import {
   archiveCloudProduct,
@@ -31,22 +31,22 @@ import {
   restockCloudProduct,
   updateCloudProduct,
   type CloudProduct,
-} from "../services/productService";
+} from "@/services/productService";
 import {
   completeCloudSale,
   getCloudSales,
   isDefinitiveCheckoutFailure,
   type CloudCheckoutRequest,
-} from "../services/saleService";
+} from "@/services/saleService";
 
-import { useAuth } from "../hooks/useAuth";
-import { getAccountStorageKey } from "../utils/accountStorage";
+import { useAuth } from "@/hooks/useAuth";
+import { getAccountStorageKey } from "@/utils/accountStorage";
 
-import { CartQuantities } from "../types/cart";
-import { Product } from "../types/product";
-import { Sale } from "../types/sale";
+import { CartQuantities } from "@/types/cart";
+import { Product } from "@/types/product";
+import { Sale } from "@/types/sale";
 
-import { createSale } from "../utils/saleCalculations";
+import { createSale } from "@/utils/saleCalculations";
 
 type BusinessData = {
   products: Product[];

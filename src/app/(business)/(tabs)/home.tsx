@@ -24,25 +24,25 @@ import {
   TrendingUp,
 } from "lucide-react-native";
 
-import NotificationBell from "../../../components/NotificationBell";
-import useNotifications from "../../../hooks/useNotifications";
+import NotificationBell from "@/components/NotificationBell";
+import useNotifications from "@/hooks/useNotifications";
 
-import Button from "../../../components/Button";
-import Card from "../../../components/Card";
-import ProductAvatar from "../../../components/ProductAvatar";
-import ProfileAvatar from "../../../components/ProfileAvatar";
+import Button from "@/components/Button";
+import Card from "@/components/Card";
+import ProductAvatar from "@/components/ProductAvatar";
+import ProfileAvatar from "@/components/ProfileAvatar";
 
-import { useDemoProfile } from "../../../hooks/useDemoProfile";
+import { useDemoProfile } from "@/hooks/useDemoProfile";
 
-import { useBusiness } from "../../../context/BusinessContext";
+import { useBusiness } from "@/context/BusinessContext";
 
-import { Colors } from "../../../constants/colors";
-import { Radius, Spacing } from "../../../constants/spacing";
-import { Typography } from "../../../constants/typography";
+import { Colors } from "@/constants/colors";
+import { Radius, Spacing } from "@/constants/spacing";
+import { Typography } from "@/constants/typography";
 
-import { formatCurrency } from "../../../utils/formatCurrency";
+import { formatCurrency } from "@/utils/formatCurrency";
 
-import { fromCentavos, toCentavos } from "../../../utils/payment";
+import { fromCentavos, toCentavos } from "@/utils/payment";
 
 function isToday(dateString: string) {
   const date = new Date(dateString);

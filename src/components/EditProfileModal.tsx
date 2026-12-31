@@ -19,19 +19,19 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Camera, Info, Lock, Mail, Trash2, User, X } from "lucide-react-native";
 
-import Button from "./Button";
+import Button from "@/components/Button";
 
-import Input from "./Input";
+import Input from "@/components/Input";
 
-import ProfileAvatar from "./ProfileAvatar";
+import ProfileAvatar from "@/components/ProfileAvatar";
 
-import { Colors } from "../constants/colors";
+import { Colors } from "@/constants/colors";
 
-import { Typography } from "../constants/typography";
+import { Typography } from "@/constants/typography";
 
-import { Radius, Spacing } from "../constants/spacing";
+import { Radius, Spacing } from "@/constants/spacing";
 
-import type { ProfileUpdate, SellerProfile } from "../types/settings";
+import type { ProfileUpdate, SellerProfile } from "@/types/settings";
 
 import {
     PROFILE_LIMITS,
@@ -42,13 +42,13 @@ import {
     toProfileFormValues,
     toProfileUpdate,
     validateProfileForm,
-} from "../utils/settingsValidation";
+} from "@/utils/settingsValidation";
 
 import {
     cleanupPreviousProfileImage,
     discardProfileImage,
     pickProfileImage,
-} from "../services/profileImageService";
+} from "@/services/profileImageService";
 
 // Modal properties.
 
