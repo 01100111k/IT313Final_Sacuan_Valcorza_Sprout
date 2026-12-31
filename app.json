@@ -45,7 +45,22 @@
         }
       ],
       "expo-sqlite",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#237653"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Sprout uses the camera to take product and profile photos.",
+          "photosPermission": "Sprout uses your photos so you can choose product and profile pictures.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
