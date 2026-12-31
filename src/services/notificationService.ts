@@ -1,21 +1,27 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
+import { supabase } from "../lib/supabase";
+import type { Database } from "../types/database.types";
 import type {
   AppNotification,
   NotificationPreferences,
+  NotificationType,
 } from "../types/notification";
-
 import { DEFAULT_NOTIFICATION_PREFERENCES } from "../types/notification";
-
-import { supabase } from "../lib/supabase";
-
+import type { ProductCategory } from "../types/product";
 import { getAccountStorageKey } from "../utils/accountStorage";
+import {
+  getNotificationPriority,
+  getNotificationTitle,
+} from "../utils/notificationUtils";
 
 const STORAGE_VERSION = 1;
-
+const PAGE_SIZE = 500;
 const RESOLVED_RETENTION_DAYS = 30;
-
 const MAX_RESOLVED_NOTIFICATIONS = 100;
+
+type NotificationRow = Database["public"]["Tables"]["notifications"]["Row"];
+type SettingsUpdate = Database["public"]["Tables"]["business_settings"]["Update"];
 
 export type NotificationStorageData = {
   version: number;
@@ -27,133 +33,8 @@ export function createInitialNotificationData(): NotificationStorageData {
   return {
     version: STORAGE_VERSION,
     notifications: [],
-    preferences: {
-      ...DEFAULT_NOTIFICATION_PREFERENCES,
-    },
+    preferences: { ...DEFAULT_NOTIFICATION_PREFERENCES },
   };
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isValidTimestamp(value: unknown): value is string {
-  return typeof value === "string" && Number.isFinite(Date.parse(value));
-}
-
-function isNullableTimestamp(value: unknown): boolean {
-  return value === null || isValidTimestamp(value);
-}
-
-function isValidQuantity(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-}
-
-function isValidNotification(value: unknown): value is AppNotification {
-  if (!isObject(value)) {
-    return false;
-  }
-
-  return (
-    typeof value.id === "string" &&
-    value.id.trim().length > 0 &&
-    (value.type === "low_stock" || value.type === "out_of_stock") &&
-    (value.priority === "warning" || value.priority === "critical") &&
-    (value.status === "active" || value.status === "resolved") &&
-    typeof value.title === "string" &&
-    typeof value.message === "string" &&
-    typeof value.productId === "string" &&
-    value.productId.trim().length > 0 &&
-    typeof value.productName === "string" &&
-    (value.category === "Food" ||
-      value.category === "Drinks" ||
-      value.category === "Item") &&
-    (value.imageUri === null || typeof value.imageUri === "string") &&
-    isValidQuantity(value.stock) &&
-    isValidQuantity(value.threshold) &&
-    typeof value.isRead === "boolean" &&
-    isValidTimestamp(value.createdAt) &&
-    isValidTimestamp(value.updatedAt) &&
-    isNullableTimestamp(value.readAt) &&
-    isNullableTimestamp(value.resolvedAt)
-  );
-}
-
-function normalizeNotificationPreferences(
-  value: unknown,
-): NotificationPreferences {
-  const defaults = DEFAULT_NOTIFICATION_PREFERENCES;
-
-  if (!isObject(value)) {
-    return { ...defaults };
-  }
-
-  return {
-    enabled:
-      typeof value.enabled === "boolean" ? value.enabled : defaults.enabled,
-
-    lowStockEnabled:
-      typeof value.lowStockEnabled === "boolean"
-        ? value.lowStockEnabled
-        : defaults.lowStockEnabled,
-
-    outOfStockEnabled:
-      typeof value.outOfStockEnabled === "boolean"
-        ? value.outOfStockEnabled
-        : defaults.outOfStockEnabled,
-  };
-}
-
-function removeDuplicateNotifications(
-  notifications: AppNotification[],
-): AppNotification[] {
-  const unique = new Map<string, AppNotification>();
-
-  for (const notification of notifications) {
-    const existing = unique.get(notification.id);
-
-    if (
-      !existing ||
-      Date.parse(notification.updatedAt) >= Date.parse(existing.updatedAt)
-    ) {
-      unique.set(notification.id, notification);
-    }
-  }
-
-  return Array.from(unique.values());
-}
-
-function cleanupNotifications(
-  notifications: AppNotification[],
-): AppNotification[] {
-  const unique = removeDuplicateNotifications(notifications);
-
-  const cutoff = Date.now() - RESOLVED_RETENTION_DAYS * 24 * 60 * 60 * 1000;
-
-  const active = unique.filter(
-    (notification) => notification.status === "active",
-  );
-
-  const resolved = unique
-    .filter((notification) => {
-      if (notification.status !== "resolved") {
-        return false;
-      }
-
-      const resolvedAt = Date.parse(
-        notification.resolvedAt ?? notification.updatedAt,
-      );
-
-      return resolvedAt >= cutoff;
-    })
-    .sort(
-      (a, b) =>
-        Date.parse(b.resolvedAt ?? b.updatedAt) -
-        Date.parse(a.resolvedAt ?? a.updatedAt),
-    )
-    .slice(0, MAX_RESOLVED_NOTIFICATIONS);
-
-  return [...active, ...resolved];
 }
 
 // Verify the authenticated seller.
@@ -199,139 +80,227 @@ async function getSellerShopId(userId: string): Promise<string> {
   return shop.id;
 }
 
-// Load account-specific notifications
-// and cloud notification preferences.
+// Stock alerts are generated by database triggers. The client only reads them.
+async function readNotificationRows(shopId: string): Promise<NotificationRow[]> {
+  const cutoff = new Date(
+    Date.now() - RESOLVED_RETENTION_DAYS * 24 * 60 * 60 * 1000,
+  ).toISOString();
 
-export async function loadNotificationData(
-  userId: string,
-): Promise<NotificationStorageData> {
-  const storageKey = getAccountStorageKey(userId, "notifications");
+  const active: NotificationRow[] = [];
+  let lastId: string | undefined;
 
-  const shopId = await getSellerShopId(userId);
+  while (true) {
+    let query = supabase
+      .from("notifications")
+      .select("*")
+      .eq("shop_id", shopId)
+      .eq("is_resolved", false)
+      .order("id", { ascending: true })
+      .limit(PAGE_SIZE);
 
-  const { data: settings, error } = await supabase
-    .from("business_settings")
-    .select(
-      `
-      notifications_enabled,
-      low_stock_enabled,
-      out_of_stock_enabled
-    `,
-    )
+    if (lastId) query = query.gt("id", lastId);
+
+    const { data, error } = await query;
+    if (error) throw new Error(error.message);
+    if (!data?.length) break;
+
+    active.push(...data);
+    if (data.length < PAGE_SIZE) break;
+    lastId = data[data.length - 1].id;
+  }
+
+  // Keep the existing history display limit without deleting cloud history.
+  const { data: resolved, error } = await supabase
+    .from("notifications")
+    .select("*")
     .eq("shop_id", shopId)
-    .single();
+    .eq("is_resolved", true)
+    .gte("resolved_at", cutoff)
+    .order("resolved_at", { ascending: false })
+    .order("id", { ascending: true })
+    .limit(MAX_RESOLVED_NOTIFICATIONS);
 
-  if (error) {
-    throw error;
-  }
+  if (error) throw new Error(error.message);
 
-  const preferences: NotificationPreferences = {
-    enabled: settings.notifications_enabled,
-
-    lowStockEnabled: settings.low_stock_enabled,
-
-    outOfStockEnabled: settings.out_of_stock_enabled,
-  };
-
-  const stored = await AsyncStorage.getItem(storageKey);
-
-  let notifications: AppNotification[] = [];
-
-  if (stored !== null) {
-    const parsed: unknown = JSON.parse(stored);
-
-    if (
-      !isObject(parsed) ||
-      parsed.version !== STORAGE_VERSION ||
-      !Array.isArray(parsed.notifications)
-    ) {
-      throw new Error("Invalid notification storage data.");
+  // A row may resolve between the two queries. Keep its newest state.
+  const unique = new Map<string, NotificationRow>();
+  for (const row of [...active, ...(resolved ?? [])]) {
+    const previous = unique.get(row.id);
+    if (!previous || Date.parse(row.updated_at) >= Date.parse(previous.updated_at)) {
+      unique.set(row.id, row);
     }
-
-    notifications = cleanupNotifications(
-      parsed.notifications.filter(isValidNotification),
-    );
   }
-
-  await getSellerShopId(userId);
-
-  const data: NotificationStorageData = {
-    version: STORAGE_VERSION,
-    notifications,
-    preferences,
-  };
-
-  await AsyncStorage.setItem(storageKey, JSON.stringify(data));
-
-  return data;
+  return [...unique.values()];
 }
 
-// Save account-specific notifications.
+// Include archived products so resolved notifications retain their category.
+async function readProductCategories(
+  shopId: string,
+  rows: NotificationRow[],
+): Promise<Map<string, ProductCategory>> {
+  const ids = [...new Set(rows.map((row) => row.product_id))];
+  const categories = new Map<string, ProductCategory>();
 
-export async function saveNotificationData(
+  for (let start = 0; start < ids.length; start += 100) {
+    const { data, error } = await supabase
+      .from("products")
+      .select("id, category")
+      .eq("shop_id", shopId)
+      .in("id", ids.slice(start, start + 100));
+
+    if (error) throw new Error(error.message);
+
+    for (const product of data ?? []) {
+      if (
+        product.category !== "Food" &&
+        product.category !== "Drinks" &&
+        product.category !== "Item"
+      ) {
+        throw new Error("Invalid product category.");
+      }
+      categories.set(product.id, product.category);
+    }
+  }
+
+  return categories;
+}
+
+function mapNotification(
+  row: NotificationRow,
+  categories: Map<string, ProductCategory>,
+): AppNotification {
+  if (row.type !== "low_stock" && row.type !== "out_of_stock") {
+    throw new Error("Invalid stock notification type.");
+  }
+
+  const type: NotificationType = row.type;
+  const category = categories.get(row.product_id);
+  if (!category) throw new Error("Unable to load the notification product.");
+
+  const unit = row.stock === 1 ? "unit" : "units";
+  const message =
+    type === "out_of_stock"
+      ? `${row.product_name} is out of stock. Restock this product to continue selling.`
+      : `${row.product_name} has only ${row.stock} ${unit} remaining. Consider restocking soon.`;
+
+  return {
+    id: row.id,
+    type,
+    priority: getNotificationPriority(type),
+    status: row.is_resolved ? "resolved" : "active",
+    title: getNotificationTitle(type),
+    message,
+    productId: row.product_id,
+    productName: row.product_name,
+    category,
+    // The context supplies current, authorized product image URLs.
+    imageUri: null,
+    stock: row.stock,
+    threshold: row.threshold,
+    isRead: row.is_read,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    // Supabase records read status but has no separate read_at column.
+    readAt: null,
+    resolvedAt: row.resolved_at,
+  };
+}
+
+async function verifySellerSession(userId: string): Promise<void> {
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error || !user || user.id !== userId || !user.email_confirmed_at) {
+    throw new Error("Seller session has changed.");
+  }
+}
+
+// Reconcile once when opening the account or explicitly retrying. Ordinary
+// refreshes read alerts already maintained by the product/settings triggers.
+export async function loadNotificationData(
   userId: string,
-  data: NotificationStorageData,
-  previousPreferences: NotificationPreferences,
+  reconcile = false,
 ): Promise<NotificationStorageData> {
-  const storageKey = getAccountStorageKey(userId, "notifications");
+  const shopId = await getSellerShopId(userId);
 
-  const preferences = normalizeNotificationPreferences(data.preferences);
+  if (reconcile) {
+    const { error } = await supabase.rpc("sprout_sync_stock_notifications", {
+      p_shop_id: shopId,
+    });
+    if (error) throw new Error(error.message);
+  }
 
-  const updates: {
-    notifications_enabled?: boolean;
-    low_stock_enabled?: boolean;
-    out_of_stock_enabled?: boolean;
-  } = {};
+  const [settingsResult, rows] = await Promise.all([
+    supabase
+      .from("business_settings")
+      .select("notifications_enabled, low_stock_enabled, out_of_stock_enabled")
+      .eq("shop_id", shopId)
+      .single(),
+    readNotificationRows(shopId),
+  ]);
 
-  if (previousPreferences.enabled !== preferences.enabled) {
+  if (settingsResult.error) throw new Error(settingsResult.error.message);
+  const settings = settingsResult.data;
+
+  const categories = await readProductCategories(shopId, rows);
+  const notifications = rows.map((row) => mapNotification(row, categories));
+
+  await verifySellerSession(userId);
+
+  return {
+    version: STORAGE_VERSION,
+    notifications,
+    preferences: {
+      enabled: settings.notifications_enabled,
+      lowStockEnabled: settings.low_stock_enabled,
+      outOfStockEnabled: settings.out_of_stock_enabled,
+    },
+  };
+}
+
+export async function markCloudNotificationsRead(
+  userId: string,
+  notificationId?: string,
+): Promise<void> {
+  const shopId = await getSellerShopId(userId);
+  const { error } = await supabase.rpc("sprout_mark_notifications_read", {
+    p_shop_id: shopId,
+    ...(notificationId === undefined ? {} : { p_notification_id: notificationId }),
+  });
+  if (error) throw new Error(error.message);
+}
+
+// Patch only the requested settings, so unrelated preferences are not lost.
+export async function updateCloudNotificationPreferences(
+  userId: string,
+  preferences: Partial<NotificationPreferences>,
+): Promise<void> {
+  const updates: SettingsUpdate = {};
+
+  if (typeof preferences.enabled === "boolean") {
     updates.notifications_enabled = preferences.enabled;
   }
-
-  if (previousPreferences.lowStockEnabled !== preferences.lowStockEnabled) {
+  if (typeof preferences.lowStockEnabled === "boolean") {
     updates.low_stock_enabled = preferences.lowStockEnabled;
   }
-
-  if (previousPreferences.outOfStockEnabled !== preferences.outOfStockEnabled) {
+  if (typeof preferences.outOfStockEnabled === "boolean") {
     updates.out_of_stock_enabled = preferences.outOfStockEnabled;
   }
 
-  // Update only changed cloud preferences.
+  if (Object.keys(updates).length === 0) return;
 
-  if (Object.keys(updates).length > 0) {
-    const shopId = await getSellerShopId(userId);
+  const shopId = await getSellerShopId(userId);
+  const { error } = await supabase
+    .from("business_settings")
+    .update(updates)
+    .eq("shop_id", shopId)
+    .select("shop_id")
+    .single();
 
-    const { error } = await supabase
-      .from("business_settings")
-      .update(updates)
-      .eq("shop_id", shopId)
-      .select("shop_id")
-      .single();
-
-    if (error) {
-      throw error;
-    }
-
-    await getSellerShopId(userId);
-  }
-
-  const preparedData: NotificationStorageData = {
-    version: STORAGE_VERSION,
-
-    notifications: cleanupNotifications(data.notifications),
-
-    preferences,
-  };
-
-  await AsyncStorage.setItem(storageKey, JSON.stringify(preparedData));
-
-  return preparedData;
+  if (error) throw new Error(error.message);
 }
 
-// Clear only the current seller's
-// local notification records.
-
+// Legacy helper: only an explicit call clears the local records.
+// Normal cloud notification operations never read, overwrite, or delete them.
 export async function clearNotificationData(userId: string): Promise<void> {
   await getSellerShopId(userId);
-
   await AsyncStorage.removeItem(getAccountStorageKey(userId, "notifications"));
 }

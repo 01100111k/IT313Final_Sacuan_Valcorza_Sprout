@@ -1,4 +1,4 @@
-import "react-native-url-polyfill/auto";
+﻿import "react-native-url-polyfill/auto";
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient } from "@supabase/supabase-js";
@@ -38,9 +38,9 @@ export const supabase = createClient<Database>(
   supabasePublishableKey,
   {
     auth: {
-      storage: AsyncStorage,
-      autoRefreshToken: true,
-      persistSession: true,
+      storage: Platform.OS === "web" && typeof window === "undefined" ? undefined : AsyncStorage,
+      autoRefreshToken: Platform.OS !== "web" || typeof window !== "undefined",
+      persistSession: Platform.OS !== "web" || typeof window !== "undefined",
       detectSessionInUrl: false,
     },
   },
@@ -70,3 +70,4 @@ export function initializeAuthLifecycle(): () => void {
     supabase.auth.stopAutoRefresh();
   };
 }
+
