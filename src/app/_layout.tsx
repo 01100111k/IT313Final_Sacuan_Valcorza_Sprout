@@ -16,6 +16,7 @@ import { AuthProvider, useAuthContext } from "@/context/AuthContext";
 import { useClearFiltersOnSignOut } from "@/hooks/useClearFiltersOnSignOut";
 
 import Logo from "@/components/Logo";
+import ScreenErrorBoundary from "@/components/ScreenErrorBoundary";
 
 import { Colors } from "@/constants/colors";
 
@@ -23,6 +24,16 @@ import { queryClient } from "@/lib/queryClient";
 import { initializeAuthLifecycle } from "@/lib/supabase";
 
 const BUSINESS_ACCESS_ENABLED = true;
+
+// A crash in any screen shows this instead of closing the app.
+
+export const unstable_settings = {
+  screenErrorBoundary: ScreenErrorBoundary,
+};
+
+// Catches a crash in the providers or the navigator itself.
+
+export { default as ErrorBoundary } from "@/components/ScreenErrorBoundary";
 
 // Application navigation.
 
