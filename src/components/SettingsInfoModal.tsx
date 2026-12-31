@@ -106,7 +106,7 @@ const privacyItems = [
     icon: Bell,
     title: "Notification preferences",
     description:
-      "You can manage low-stock and out-of-stock alerts from Settings. These notifications currently operate within the application.",
+      "You can manage low-stock and out-of-stock alerts from Settings. Turn on Phone notifications to also see new alerts on this phone.",
   },
 ];
 
@@ -140,7 +140,7 @@ const helpItems = [
     id: "stock-notifications",
     question: "How do stock notifications work?",
     answer:
-      "Sprout generates a low-stock alert when a product has a positive stock quantity at or below its threshold. A separate out-of-stock alert is generated when stock reaches zero. You can manage these alerts in Settings.",
+      "Sprout generates a low-stock alert when a product has a positive stock quantity at or below its threshold. A separate out-of-stock alert is generated when stock reaches zero. You can manage these alerts in Settings. Turn on Phone notifications there to also see new alerts on your phone while Sprout is running.",
   },
 
   {

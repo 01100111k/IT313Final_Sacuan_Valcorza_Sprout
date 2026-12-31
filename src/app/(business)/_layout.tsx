@@ -1,5 +1,6 @@
 import { Stack } from "expo-router";
 
+import PhoneAlerts from "@/components/PhoneAlerts";
 import { useAuthContext } from "@/context/AuthContext";
 import { BusinessProvider } from "@/context/BusinessContext";
 import { NotificationProvider } from "@/context/NotificationContext";
@@ -18,6 +19,8 @@ export default function BusinessLayout() {
     <SettingsProvider key={userId}>
       <BusinessProvider>
         <NotificationProvider>
+          <PhoneAlerts />
+
           <Stack
             screenOptions={{
               headerShown: false,

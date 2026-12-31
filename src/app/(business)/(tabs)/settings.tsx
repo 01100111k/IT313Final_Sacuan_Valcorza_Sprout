@@ -26,6 +26,7 @@ import {
   Pencil,
   Receipt,
   ShieldCheck,
+  Smartphone,
   Sprout,
   Store,
   Wallet,
@@ -53,6 +54,8 @@ import type { NotificationPreferences } from "@/types/notification";
 import { useSettings } from "@/hooks/useSettings";
 
 import { useNotifications } from "@/hooks/useNotifications";
+
+import { usePhoneAlertSetting } from "@/hooks/usePhoneAlertSetting";
 
 import type {
   BusinessSettingsUpdate,
@@ -122,6 +125,10 @@ export default function SettingsScreen() {
     updatePreferences,
     retryLoading: retryNotifications,
   } = useNotifications();
+
+  // Alerts shown by the phone, outside the app.
+
+  const phoneAlerts = usePhoneAlertSetting();
 
   const settingsDisabled = loading || saving || Boolean(storageError);
 
@@ -430,6 +437,24 @@ export default function SettingsScreen() {
               disabled={notificationsDisabled}
               showDivider
             />
+
+            {phoneAlerts.supported ? (
+              <SettingsToggle
+                title="Phone notifications"
+                description="Also show new alerts on this phone"
+                icon={<Smartphone size={20} color={Colors.primary} />}
+                value={preferences.enabled && phoneAlerts.enabled}
+                onValueChange={(value) => {
+                  void phoneAlerts.setEnabled(value);
+                }}
+                disabled={
+                  notificationsDisabled ||
+                  !preferences.enabled ||
+                  phoneAlerts.requesting
+                }
+                showDivider
+              />
+            ) : null}
 
             <SettingsToggle
               title="Low-stock alerts"
