@@ -1,8 +1,9 @@
-﻿import { useMemo, useRef, useState } from "react";
+﻿import { useCallback, useMemo, useRef, useState } from "react";
 
 import {
   ActivityIndicator,
   Alert,
+  FlatList,
   Keyboard,
   Pressable,
   ScrollView,
@@ -118,28 +119,32 @@ export default function CashierScreen() {
     0,
   );
 
-  // Add or increase product quantity.
+  // Add or increase product quantity. The same function is kept between
+  // redraws, so a memoized product card is not redrawn without a reason.
 
-  const handleIncrease = (productId: string) => {
-    if (processingRef.current) return;
+  const handleIncrease = useCallback(
+    (productId: string) => {
+      if (processingRef.current) return;
 
-    const product = products.find((item) => item.id === productId);
+      const product = products.find((item) => item.id === productId);
 
-    if (!product) return;
+      if (!product) return;
 
-    setCart((previous) => {
-      const currentQuantity = previous[productId] || 0;
+      setCart((previous) => {
+        const currentQuantity = previous[productId] || 0;
 
-      if (currentQuantity >= product.stock) {
-        return previous;
-      }
+        if (currentQuantity >= product.stock) {
+          return previous;
+        }
 
-      return {
-        ...previous,
-        [productId]: currentQuantity + 1,
-      };
-    });
-  };
+        return {
+          ...previous,
+          [productId]: currentQuantity + 1,
+        };
+      });
+    },
+    [products],
+  );
 
   // Decrease product quantity.
 
@@ -396,14 +401,17 @@ export default function CashierScreen() {
 
         {/* Responsive Product Grid */}
 
-        <ScrollView
+        <FlatList<Product[]>
+          data={productRows}
+          extraData={cart}
+          keyExtractor={(row) => row[0].id}
+          initialNumToRender={6}
           style={styles.productScroll}
           contentContainerStyle={styles.productScrollContent}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
-        >
-          {filteredProducts.length === 0 ? (
+          ListEmptyComponent={
             <View style={styles.emptyState}>
               <View style={styles.emptyIcon}>
                 <PackageSearch size={36} color={Colors.primary} />
@@ -423,27 +431,26 @@ export default function CashierScreen() {
                 <Text style={styles.resetText}>Clear filters</Text>
               </Pressable>
             </View>
-          ) : (
-            productRows.map((row, rowIndex) => (
-              <View key={rowIndex} style={styles.productRow}>
-                {row.map((product) => (
-                  <CashierProductCard
-                    key={product.id}
-                    product={product}
-                    quantity={cart[product.id] || 0}
-                    onAdd={() => handleIncrease(product.id)}
-                  />
-                ))}
+          }
+          renderItem={({ item: row }) => (
+            <View style={styles.productRow}>
+              {row.map((product) => (
+                <CashierProductCard
+                  key={product.id}
+                  product={product}
+                  quantity={cart[product.id] || 0}
+                  onAdd={handleIncrease}
+                />
+              ))}
 
-                {Array.from({
-                  length: columnCount - row.length,
-                }).map((_, index) => (
-                  <View key={`empty-${index}`} style={styles.emptyColumn} />
-                ))}
-              </View>
-            ))
+              {Array.from({
+                length: columnCount - row.length,
+              }).map((_, index) => (
+                <View key={`empty-${index}`} style={styles.emptyColumn} />
+              ))}
+            </View>
           )}
-        </ScrollView>
+        />
 
         {/* Shopping Cart Modal */}
 

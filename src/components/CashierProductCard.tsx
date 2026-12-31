@@ -11,15 +11,15 @@ import { Product } from "@/types/product";
 
 import { formatCurrency } from "@/utils/formatCurrency";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 
 type CashierProductCardProps = {
   product: Product;
   quantity?: number;
-  onAdd: () => void;
+  onAdd: (productId: string) => void;
 };
 
-export default function CashierProductCard({
+function CashierProductCard({
   product,
   quantity = 0,
   onAdd,
@@ -89,7 +89,7 @@ export default function CashierProductCard({
           </Text>
 
           <Pressable
-            onPress={onAdd}
+            onPress={() => onAdd(product.id)}
             disabled={cannotAdd}
             accessibilityRole="button"
             accessibilityLabel={`Add ${product.name} to cart`}
@@ -109,6 +109,10 @@ export default function CashierProductCard({
     </View>
   );
 }
+
+// Redraw a card only when its own product or quantity changes.
+
+export default memo(CashierProductCard);
 
 const styles = StyleSheet.create({
   container: {
