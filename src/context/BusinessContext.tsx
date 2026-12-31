@@ -26,7 +26,6 @@ import {
   archiveCloudProduct,
   createCloudProduct,
   getCloudProducts,
-  getSellerShopId,
   mapCloudProduct,
   restockCloudProduct,
   updateCloudProduct,
@@ -34,12 +33,12 @@ import {
 } from "@/services/productService";
 import {
   completeCloudSale,
-  getCloudSales,
   isDefinitiveCheckoutFailure,
   type CloudCheckoutRequest,
 } from "@/services/saleService";
 
 import { useAuth } from "@/hooks/useAuth";
+import { useBusinessSnapshot } from "@/hooks/useBusinessSnapshot";
 import { getAccountStorageKey } from "@/utils/accountStorage";
 
 import { CartQuantities } from "@/types/cart";
@@ -62,6 +61,9 @@ type BusinessContextType = {
   sales: Sale[];
   loading: boolean;
   storageError: string | null;
+
+  // Load everything again after an error.
+  reload: () => void;
 
   addProduct: (input: NewProductInput) => Promise<Product>;
 
@@ -207,6 +209,16 @@ function AccountBusinessProvider({
 
   const [storageError, setStorageError] = useState<string | null>(null);
 
+  const [attempt, setAttempt] = useState(0);
+
+  const reload = () => {
+    if (loading) return;
+
+    setLoading(true);
+    setStorageError(null);
+    setAttempt((previous) => previous + 1);
+  };
+
   const dataRef = useRef(initialData);
   const readyRef = useRef(false);
   const processingRef = useRef(false);
@@ -266,7 +278,7 @@ function AccountBusinessProvider({
       mountedRef.current = false;
       readyRef.current = false;
     };
-  }, [storageKey]);
+  }, [storageKey, attempt]);
 
   // Check if business data is ready.
 
@@ -573,6 +585,7 @@ function AccountBusinessProvider({
         sales: data.sales,
         loading,
         storageError,
+        reload,
         addProduct,
         updateProduct,
         restockProduct,
@@ -859,7 +872,7 @@ function CloudAccountBusinessProvider({
     } catch {
       if (mountedRef.current) {
         readyRef.current = false;
-        setStorageError("Sale saved. Reopen Sprout to refresh the inventory.");
+        setStorageError("Sale saved. Try again to refresh the inventory.");
       }
     }
 
@@ -888,7 +901,7 @@ function CloudAccountBusinessProvider({
         }
       } else if (mountedRef.current) {
         readyRef.current = false;
-        setStorageError("Checkout could not be verified. Reopen Sprout to retry.");
+        setStorageError("Checkout could not be verified. Try again to retry it.");
       }
     } finally {
       processingRef.current = false;
@@ -897,18 +910,52 @@ function CloudAccountBusinessProvider({
     }
   };
 
+  const {
+    data: snapshot,
+    error: snapshotError,
+    isFetching,
+    refetch,
+  } = useBusinessSnapshot(userId);
+
+  // Fetch the shop again. A pending checkout is offered for recovery afterwards.
+  const reload = () => {
+    if (loading || isFetching || processingRef.current) return;
+
+    readyRef.current = false;
+    setLoading(true);
+    setStorageError(null);
+    void refetch();
+  };
+
   useEffect(() => {
-    let active = true;
     mountedRef.current = true;
+
+    return () => {
+      mountedRef.current = false;
+      readyRef.current = false;
+    };
+  }, []);
+
+  // Prepare each finished fetch for the screens.
+  useEffect(() => {
+    if (isFetching) return;
+
+    if (snapshotError || !snapshot) {
+      setStorageError(
+        snapshotError?.message ?? "Unable to load cloud business data.",
+      );
+      setLoading(false);
+      return;
+    }
+
+    let active = true;
     readyRef.current = false;
 
     const load = async () => {
       try {
-        const shopId = await getSellerShopId(userId);
+        const { shopId, products: cloudProducts, sales } = snapshot;
 
-        const [cloudProducts, sales, rawImages, rawCheckout] = await Promise.all([
-          getCloudProducts(shopId),
-          getCloudSales(shopId),
+        const [rawImages, rawCheckout] = await Promise.all([
           AsyncStorage.getItem(imageKey),
           AsyncStorage.getItem(checkoutKey),
         ]);
@@ -970,10 +1017,9 @@ function CloudAccountBusinessProvider({
 
     return () => {
       active = false;
-      mountedRef.current = false;
       readyRef.current = false;
     };
-  }, [userId, imageKey, checkoutKey]);
+  }, [isFetching, snapshot, snapshotError, imageKey, checkoutKey]);
 
   // Recover missing thumbnails promptly, switch to available cached photos,
   // and renew authorized private URLs before they expire.
@@ -1261,6 +1307,7 @@ function CloudAccountBusinessProvider({
       sales: data.sales,
       loading,
       storageError,
+      reload,
       addProduct,
       updateProduct,
       restockProduct,
